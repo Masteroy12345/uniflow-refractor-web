@@ -1,0 +1,17 @@
+node_modules
+dist/
+# Le dépôt est verrouillé par pnpm-lock.yaml ; un npm install de dépannage
+# laisse ce fichier derrière lui et ferait diverger les deux lockfiles.
+package-lock.json
+
+# Configuration locale (ne jamais versionner : a déjà contenu un jeton serveur)
+.env
+.env*
+!.env.example
+.env.local
+*.local
+tsconfig.tsbuildinfo
+public/videos/uniflow_masterclass_10min.mp4
+
+# Métadonnées générées par l’environnement Replit, non nécessaires au dépôt
+/.replit-artifact/

@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 80" role="img" aria-labelledby="title desc">
+  <title id="title">UniFlow</title>
+  <desc id="desc">Logo UniFlow Campus, avec un U fluide bleu et turquoise.</desc>
+  <defs>
+    <linearGradient id="flow" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0D9488"/>
+      <stop offset="1" stop-color="#14B8A6"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(4 5)" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M12 8v27c0 13.255 10.745 24 24 24s24-10.745 24-24V8" stroke="#1E3A8A" stroke-width="10"/>
+    <path d="M26 22v12a10 10 0 0 0 20 0V22" stroke="url(#flow)" stroke-width="8"/>
+    <path d="M31 14h10" stroke="#0D9488" stroke-width="6"/>
+  </g>
+  <text x="76" y="48" font-family="Inter, Avenir Next, Segoe UI, sans-serif" font-size="37" font-weight="750" letter-spacing="-1.5">
+    <tspan fill="#1E3A8A">Uni</tspan><tspan fill="#0D9488">Flow</tspan>
+  </text>
+  <text x="78" y="66" font-family="Inter, Avenir Next, Segoe UI, sans-serif" font-size="10.5" font-weight="600" letter-spacing="2.1" fill="#64748B">CAMPUS NUMÉRIQUE</text>
+</svg>

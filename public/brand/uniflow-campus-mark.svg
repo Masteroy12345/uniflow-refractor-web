@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 72 72" role="img" aria-labelledby="title">
+  <title id="title">Symbole UniFlow Campus</title>
+  <defs>
+    <linearGradient id="flow" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0D9488"/>
+      <stop offset="1" stop-color="#14B8A6"/>
+    </linearGradient>
+  </defs>
+  <rect width="72" height="72" rx="18" fill="#F3F4F6"/>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M14 13v23a22 22 0 0 0 44 0V13" stroke="#1E3A8A" stroke-width="9"/>
+    <path d="M27 25v10a9 9 0 0 0 18 0V25" stroke="url(#flow)" stroke-width="7"/>
+    <path d="M31 19h10" stroke="#0D9488" stroke-width="5"/>
+  </g>
+</svg>
