@@ -17,12 +17,20 @@ import {
   query,
   serverTimestamp,
   setDoc,
+  updateDoc,
   where,
   type DocumentData,
   type QueryConstraint,
 } from 'firebase/firestore'
 import { getFirebaseWebServices } from './firebaseWeb'
-import { buildPendingStudentProfile, normalizeCampusRole, type CampusRole, type StudentSignupInput } from './firebaseCampusModel'
+import {
+  buildCampusQueryPlan,
+  buildPendingStudentProfile,
+  dashboardModulesForRole,
+  normalizeCampusRole,
+  type CampusRole,
+  type StudentSignupInput,
+} from './firebaseCampusModel'
 
 export type { CampusRole } from './firebaseCampusModel'
 export type CampusProfile = {
@@ -123,38 +131,19 @@ export async function listCampusRows(collectionName: string, profile: CampusProf
   return snapshot.docs.map((item) => ({ id: item.id, ...item.data() }))
 }
 
-function campusConstraints(profile: CampusProfile, published = true): QueryConstraint[] {
-  const constraints: QueryConstraint[] = [where('universityId', '==', profile.universityId)]
-  if (profile.programId) constraints.push(where('programId', '==', profile.programId))
-  if (profile.level) constraints.push(where('level', '==', profile.level))
-  if (published) constraints.push(where('isPublished', '==', true))
-  return constraints
-}
-
 export async function loadCampusModule(module: string, profile: CampusProfile): Promise<CampusRow[]> {
-  switch (module) {
-    case 'courses':
-      return listCampusRows('academic_courses', profile, campusConstraints(profile))
-    case 'schedule':
-      return listCampusRows('academic_schedules', profile, campusConstraints(profile, true))
-    case 'assignments':
-      return listCampusRows('academic_assignments', profile, campusConstraints(profile))
-    case 'grades':
-      return listCampusRows('academic_grades', profile, [where('studentUid', '==', profile.uid)])
-    case 'enrollments':
-      return listCampusRows('academic_enrollments', profile, [where('studentUid', '==', profile.uid)])
-    case 'attendance':
-      return listCampusRows('attendance_records', profile, [where('studentUid', '==', profile.uid)])
-    case 'tuition':
-      return listCampusRows('tuition_payments', profile, [where('studentUid', '==', profile.uid)])
-    case 'scholarships':
-      return listCampusRows('scholarships', profile, [where('universityId', '==', profile.universityId), where('isPublished', '==', true)])
-    case 'students':
-      if (profile.role !== 'admin') throw new Error('L’annuaire étudiant est réservé aux administrateurs par les règles Firestore actuelles; aucun profil privé n’a été exposé.')
-      return listCampusRows('users', profile, [where('universityId', '==', profile.universityId), where('role', '==', 'student')])
-    default:
-      return []
+  const plan = buildCampusQueryPlan(module, profile)
+  if (!plan) {
+    if (module === 'students') {
+      throw new Error('L’annuaire étudiant est réservé aux administrateurs par les règles Firestore actuelles; aucun profil privé n’a été exposé.')
+    }
+    if (module === 'tuition') {
+      throw new Error('Les dossiers de frais de scolarité sont réservés aux étudiants concernés et aux administrateurs.')
+    }
+    return []
   }
+  const constraints = plan.filters.map((f) => where(f.field, f.op, f.value))
+  return listCampusRows(plan.collection, profile, constraints)
 }
 
 export async function createCourseEnrollment(profile: CampusProfile, course: CampusRow) {
@@ -170,8 +159,51 @@ export async function createCourseEnrollment(profile: CampusProfile, course: Cam
   })
 }
 
+export async function createAssignmentSubmission(profile: CampusProfile, assignment: CampusRow, text: string, fileUrl = '') {
+  const { firestore } = getFirebaseWebServices()
+  const ref = doc(collection(firestore, 'academic_submissions'))
+  await setDoc(ref, {
+    studentUid: profile.uid,
+    assignmentId: assignment.id,
+    courseId: String(assignment.courseId || ''),
+    universityId: profile.universityId,
+    text: text.trim(),
+    fileUrl: fileUrl.trim(),
+    submittedAt: serverTimestamp(),
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  })
+}
+
+export async function updateCampusProfile(
+  uid: string,
+  patch: Partial<Pick<CampusProfile, 'displayName' | 'firstName' | 'lastName' | 'phone' | 'photoUrl'>>,
+) {
+  const { firestore } = getFirebaseWebServices()
+  const allowed: Record<string, unknown> = { updatedAt: serverTimestamp() }
+  if (patch.displayName !== undefined) allowed.displayName = patch.displayName.trim()
+  if (patch.firstName !== undefined) allowed.firstName = patch.firstName.trim()
+  if (patch.lastName !== undefined) allowed.lastName = patch.lastName.trim()
+  if (patch.phone !== undefined) allowed.phone = patch.phone.trim()
+  if (patch.photoUrl !== undefined) allowed.photoUrl = patch.photoUrl.trim()
+  await updateDoc(doc(firestore, 'users', uid), allowed)
+}
+
 export async function loadDashboard(profile: CampusProfile) {
-  const modules = ['courses', 'schedule', 'assignments', 'grades', 'attendance', 'tuition', 'scholarships']
-  const entries = await Promise.all(modules.map(async (key) => [key, await loadCampusModule(key, profile)] as const))
-  return Object.fromEntries(entries) as Record<string, CampusRow[]>
+  const modules = dashboardModulesForRole(profile.role)
+  const results = await Promise.allSettled(modules.map(async (key) => [key, await loadCampusModule(key, profile)] as const))
+  const data: Record<string, CampusRow[]> = {}
+  let firstError: unknown = null
+  let successCount = 0
+  for (const res of results) {
+    if (res.status === 'fulfilled') {
+      const [key, rows] = res.value
+      data[key] = rows
+      successCount += 1
+    } else if (!firstError) {
+      firstError = res.reason
+    }
+  }
+  if (successCount === 0 && firstError) throw firstError
+  return data
 }

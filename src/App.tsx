@@ -170,6 +170,7 @@ function Shell({ children }: { children: ReactNode }) {
   const route = location.pathname
   const migrated = route === '/app' || route === '/app/accueil-compact' || route === '/app/cours' || route.startsWith('/app/cours/') || [
     '/app/emploi-du-temps', '/app/inscriptions', '/app/devoirs', '/app/notes', '/app/presences',
+    '/app/gestion-presences', '/app/bibliotheque', '/app/notifications', '/app/salles',
     '/app/etudiants', '/app/paiements', '/app/bourses', '/app/profil',
   ].includes(route)
   return (
@@ -278,17 +279,17 @@ export default function App() {
               <Route path="/app/aide" element={<Shell><AccountAwareRoute kind="help"><HelpPage /></AccountAwareRoute></Shell>} />
               <Route path="/app/abonnement" element={<Navigate to="/app" replace />} />
               <Route path="/app/billing" element={<Navigate to="/app" replace />} />
-              <Route path="/app/bibliotheque" element={<Shell><LibraryPage /></Shell>} />
+              <Route path="/app/bibliotheque" element={<Shell><FirebaseCampusPage /></Shell>} />
 
               {/* Universitaire & Services Campus */}
               <Route path="/app/presences" element={<Shell><FirebaseCampusPage /></Shell>} />
-              <Route path="/app/gestion-presences" element={<Shell><UniversityRoute roles={['delegate', 'teacher']}><AttendanceManagePage /></UniversityRoute></Shell>} />
+              <Route path="/app/gestion-presences" element={<Shell><UniversityRoute roles={['delegate', 'teacher']}><FirebaseCampusPage /></UniversityRoute></Shell>} />
               <Route path="/app/mail" element={<Shell><FirebaseCampusPage /></Shell>} />
               <Route path="/app/webmail" element={<Navigate to="/app/mail" replace />} />
-              <Route path="/app/notifications" element={<Shell><NotificationsPage /></Shell>} />
+              <Route path="/app/notifications" element={<Shell><FirebaseCampusPage /></Shell>} />
               <Route path="/app/messages" element={<Shell><MessagingPage /></Shell>} />
               <Route path="/app/messages/:conversationId" element={<Shell><MessagingPage /></Shell>} />
-              <Route path="/app/salles" element={<Shell><UniversityRoute><ClassroomsPage /></UniversityRoute></Shell>} />
+              <Route path="/app/salles" element={<Shell><UniversityRoute><FirebaseCampusPage /></UniversityRoute></Shell>} />
               <Route path="/app/promotion" element={<Shell><UniversityRoute roles={['student', 'delegate']}><PromotionPage /></UniversityRoute></Shell>} />
               <Route path="/app/mes-cours-enseignant" element={<Shell><UniversityRoute roles={['teacher']}><TeacherCoursesPage /></UniversityRoute></Shell>} />
               <Route path="/app/badges-quetes" element={<Navigate to="/app" replace />} />
