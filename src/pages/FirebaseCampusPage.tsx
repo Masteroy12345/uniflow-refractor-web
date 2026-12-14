@@ -93,7 +93,32 @@ function profileFor(user: NonNullable<ReturnType<typeof useUserRole>['authUser']
   }
 }
 
+const FIELD_LABELS: Record<string, string> = {
+  day: 'Jour',
+  timeRange: 'Horaire',
+  startsAt: 'Début',
+  endsAt: 'Fin',
+  classroom: 'Salle',
+  teachers: 'Enseignant(s)',
+  courseCode: 'Code UE',
+  courseName: 'Intitulé',
+  type: 'Type',
+  group: 'Groupe',
+  level: 'Niveau',
+  academicYear: 'Année académique',
+  semester: 'Semestre',
+  capacity: 'Capacité',
+  building: 'Bâtiment',
+  kind: 'Catégorie',
+  code: 'Code',
+  status: 'Statut',
+}
+
+const WEEKDAYS_ORDER = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche']
+const LEVEL_SORT_ORDER = ['L1', 'L2', 'L3', 'M1', 'M2', 'D1', 'D2', 'D3']
+
 const human = (key: string) =>
+  FIELD_LABELS[key] ||
   key
     .replace(/([A-Z])/g, ' $1')
     .replace(/[_-]/g, ' ')
@@ -113,10 +138,24 @@ function cleanFields(row: CampusRow) {
   const ignored = new Set([
     'id', 'uid', 'studentUid', 'universityId', 'programId', 'facultyId',
     'photoUrl', 'fileUrl', 'createdAt', 'updatedAt', 'submittedAt', 'title', 'name',
+    'weekday', 'term', 'source', 'isPublished', 'isOptional', 'startsAt', 'endsAt',
+    'courseName', 'programCodeOriginal',
   ])
   return Object.entries(row)
-    .filter(([key, value]) => !ignored.has(key) && value !== undefined && value !== null && typeof value !== 'object')
+    .filter(([key, value]) => !ignored.has(key) && value !== undefined && value !== null && value !== '' && typeof value !== 'object')
     .slice(0, 6)
+}
+
+function sortScheduleRows(items: CampusRow[]): CampusRow[] {
+  return [...items].sort((a, b) => {
+    const wa = Number(a.weekday) || 9
+    const wb = Number(b.weekday) || 9
+    if (wa !== wb) return wa - wb
+    const sa = String(a.startsAt || a.timeRange || '')
+    const sb = String(b.startsAt || b.timeRange || '')
+    if (sa !== sb) return sa.localeCompare(sb, 'fr')
+    return String(a.courseCode || a.title || '').localeCompare(String(b.courseCode || b.title || ''), 'fr')
+  })
 }
 
 function statusPillClass(status: string): string {
@@ -156,12 +195,16 @@ export default function FirebaseCampusPage() {
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [search, setSearch] = useState('')
+  const [programFilter, setProgramFilter] = useState('')
+  const [levelFilter, setLevelFilter] = useState('')
   const [availableCourses, setAvailableCourses] = useState<CampusRow[]>([])
   const [submittingFor, setSubmittingFor] = useState<CampusRow | null>(null)
   const [submissionText, setSubmissionText] = useState('')
   const [submissionUrl, setSubmissionUrl] = useState('')
 
   const profile = useMemo(() => (authUser ? profileFor(authUser) : null), [authUser])
+  const isStaff = profile?.role === 'admin' || profile?.role === 'teacher' || profile?.role === 'delegate'
+  const showAcademicScopeFilters = isStaff && (moduleKey === 'schedule' || moduleKey === 'courses')
   const [editFirstName, setEditFirstName] = useState('')
   const [editLastName, setEditLastName] = useState('')
   const [editPhone, setEditPhone] = useState('')
@@ -201,15 +244,52 @@ export default function FirebaseCampusPage() {
 
   useEffect(() => {
     setSearch('')
+    setProgramFilter('')
+    setLevelFilter('')
     setSubmittingFor(null)
     void refresh()
   }, [refresh])
 
+  const programOptions = useMemo(() => {
+    if (!showAcademicScopeFilters) return []
+    const set = new Set<string>()
+    for (const row of rows) {
+      const p = typeof row.programId === 'string' ? row.programId.trim() : ''
+      if (p) set.add(p)
+    }
+    return Array.from(set).sort((a, b) => a.localeCompare(b, 'fr'))
+  }, [rows, showAcademicScopeFilters])
+
+  const levelOptions = useMemo(() => {
+    if (!showAcademicScopeFilters) return []
+    const set = new Set<string>()
+    for (const row of rows) {
+      if (programFilter && String(row.programId || '') !== programFilter) continue
+      const lvl = typeof row.level === 'string' ? row.level.trim() : ''
+      if (lvl) set.add(lvl)
+    }
+    return Array.from(set).sort((a, b) => {
+      const ia = LEVEL_SORT_ORDER.indexOf(a)
+      const ib = LEVEL_SORT_ORDER.indexOf(b)
+      if (ia >= 0 && ib >= 0) return ia - ib
+      if (ia >= 0) return -1
+      if (ib >= 0) return 1
+      return a.localeCompare(b, 'fr')
+    })
+  }, [rows, programFilter, showAcademicScopeFilters])
+
   const filteredRows = useMemo(() => {
     const q = search.trim().toLowerCase()
-    if (!q) return rows
-    return rows.filter((row) => JSON.stringify(row).toLowerCase().includes(q))
-  }, [rows, search])
+    const list = rows.filter((row) => {
+      if (showAcademicScopeFilters && programFilter && String(row.programId || '') !== programFilter) return false
+      if (showAcademicScopeFilters && levelFilter && String(row.level || '') !== levelFilter) return false
+      if (!q) return true
+      return JSON.stringify(row).toLowerCase().includes(q)
+    })
+    return moduleKey === 'schedule' ? sortScheduleRows(list) : list
+  }, [rows, search, showAcademicScopeFilters, programFilter, levelFilter, moduleKey])
+
+  const hasActiveFilter = Boolean(search.trim() || (showAcademicScopeFilters && (programFilter || levelFilter)))
 
   if (!authUser) {
     return (
@@ -508,7 +588,7 @@ export default function FirebaseCampusPage() {
               </h1>
               {moduleKey !== 'dashboard' && moduleKey !== 'profile' && !loading && !error && (
                 <span className="mwg-trim rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-semibold tabular-nums text-slate-600 dark:bg-slate-800 dark:text-slate-300">
-                  {search ? `${filteredRows.length} / ${rows.length}` : `${rows.length}`}
+                  {hasActiveFilter ? `${filteredRows.length} / ${rows.length}` : `${rows.length}`}
                 </span>
               )}
             </div>
@@ -624,7 +704,7 @@ export default function FirebaseCampusPage() {
               {loading ? (
                 <RowsSkeleton count={3} />
               ) : dashboard?.schedule?.length ? (
-                <Rows rows={dashboard.schedule.slice(0, 4)} />
+                <Rows rows={sortScheduleRows(dashboard.schedule).slice(0, 4)} />
               ) : (
                 <Empty text="Aucune séance publiée pour votre cursus." compact />
               )}
@@ -749,8 +829,62 @@ export default function FirebaseCampusPage() {
           )}
 
           <section className="overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-sm dark:border-[#23314D] dark:bg-[#131C31]">
+            {showAcademicScopeFilters && !loading && rows.length > 0 && (
+              <div className="flex flex-wrap items-end gap-3 border-b border-slate-100 bg-slate-50/70 px-5 py-4 dark:border-[#23314D] dark:bg-[#0B1120]/60">
+                <div className="min-w-[160px] flex-1 sm:max-w-xs">
+                  <label htmlFor="scope-program-filter" className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                    Filière
+                  </label>
+                  <select
+                    id="scope-program-filter"
+                    value={programFilter}
+                    onChange={(e) => {
+                      setProgramFilter(e.target.value)
+                      setLevelFilter('')
+                    }}
+                    className="mt-1 min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-900 focus:border-[#1E3A8A] focus:outline-none dark:border-[#23314D] dark:bg-[#131C31] dark:text-slate-100"
+                  >
+                    <option value="">Toutes les filières ({programOptions.length})</option>
+                    {programOptions.map((prog) => (
+                      <option key={prog} value={prog}>{prog}</option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="min-w-[130px] flex-1 sm:max-w-[190px]">
+                  <label htmlFor="scope-level-filter" className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                    Niveau
+                  </label>
+                  <select
+                    id="scope-level-filter"
+                    value={levelFilter}
+                    onChange={(e) => setLevelFilter(e.target.value)}
+                    className="mt-1 min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-900 focus:border-[#1E3A8A] focus:outline-none dark:border-[#23314D] dark:bg-[#131C31] dark:text-slate-100"
+                  >
+                    <option value="">Tous les niveaux</option>
+                    {levelOptions.map((lvl) => (
+                      <option key={lvl} value={lvl}>{formatLevelOption(lvl)}</option>
+                    ))}
+                  </select>
+                </div>
+
+                {(programFilter || levelFilter) && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setProgramFilter('')
+                      setLevelFilter('')
+                    }}
+                    className="mwg-trim min-h-11 rounded-xl border border-slate-200 bg-white px-3.5 text-xs font-semibold text-slate-600 transition-colors hover:bg-slate-100 dark:border-[#23314D] dark:bg-[#131C31] dark:text-slate-300 dark:hover:bg-slate-800"
+                  >
+                    Réinitialiser
+                  </button>
+                )}
+              </div>
+            )}
+
             {moduleKey === 'enrollments' && profile?.role === 'student' && availableCourses.length > 0 && (
-              <div className="border-b border-slate-100 bg-slate-50/70 p-4">
+              <div className="border-b border-slate-100 bg-slate-50/70 p-4 dark:border-[#23314D] dark:bg-[#0B1120]/60">
                 <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                   Demander une inscription à un cours publié
                 </h2>
@@ -772,20 +906,24 @@ export default function FirebaseCampusPage() {
             {loading ? (
               <RowsSkeleton count={5} />
             ) : error ? null : filteredRows.length ? (
-              <Rows
-                rows={filteredRows}
-                onAction={
-                  moduleKey === 'assignments' && profile?.role === 'student'
-                    ? (row) => setSubmittingFor(row)
-                    : undefined
-                }
-                actionLabel="Déposer un rendu"
-              />
+              moduleKey === 'schedule' ? (
+                <ScheduleGrid rows={filteredRows} showProgramBadge={showAcademicScopeFilters && (!programFilter || !levelFilter)} />
+              ) : (
+                <Rows
+                  rows={filteredRows}
+                  onAction={
+                    moduleKey === 'assignments' && profile?.role === 'student'
+                      ? (row) => setSubmittingFor(row)
+                      : undefined
+                  }
+                  actionLabel="Déposer un rendu"
+                />
+              )
             ) : (
               <Empty
                 text={
-                  search
-                    ? 'Aucun document ne correspond à votre recherche.'
+                  hasActiveFilter
+                    ? 'Aucun document ne correspond à votre filtre.'
                     : `Aucun document Firestore n’est disponible pour ${definition.title.toLowerCase()}.`
                 }
               />
@@ -832,6 +970,119 @@ function Empty({ text, compact = false }: { text: string; compact?: boolean }) {
   )
 }
 
+function ScheduleGrid({ rows, showProgramBadge }: { rows: CampusRow[]; showProgramBadge: boolean }) {
+  const grouped = useMemo(() => {
+    const map = new Map<string, CampusRow[]>()
+    for (const row of rows) {
+      const dayLabel = typeof row.day === 'string' && row.day.trim() ? row.day.trim() : 'Autre'
+      const list = map.get(dayLabel)
+      if (list) list.push(row)
+      else map.set(dayLabel, [row])
+    }
+    const orderedKeys = [
+      ...WEEKDAYS_ORDER.filter((d) => map.has(d)),
+      ...Array.from(map.keys()).filter((d) => !WEEKDAYS_ORDER.includes(d)),
+    ]
+    return orderedKeys.map((day) => ({ day, items: map.get(day) || [] }))
+  }, [rows])
+
+  return (
+    <div className="divide-y divide-slate-200/80 dark:divide-[#23314D]">
+      {grouped.map(({ day, items }) => (
+        <section key={day} aria-label={day}>
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 bg-slate-50/80 px-5 py-3 dark:border-[#23314D] dark:bg-[#0B1120]/70">
+            <h2 className="text-sm font-bold tracking-tight text-[#1E3A8A] dark:text-blue-300">{day}</h2>
+            <span className="mwg-trim rounded-full bg-white px-2.5 py-0.5 text-[11px] font-semibold tabular-nums text-slate-600 ring-1 ring-slate-200/80 dark:bg-[#131C31] dark:text-slate-300 dark:ring-[#23314D]">
+              {items.length} séance{items.length > 1 ? 's' : ''}
+            </span>
+          </div>
+
+          <div className="divide-y divide-slate-100 dark:divide-[#23314D]">
+            {items.map((row) => {
+              const startsAt = typeof row.startsAt === 'string' ? row.startsAt : ''
+              const endsAt = typeof row.endsAt === 'string' ? row.endsAt : ''
+              const timeLabel = startsAt && endsAt ? `${startsAt}–${endsAt}` : displayValue(row.timeRange)
+              const sessionType = typeof row.type === 'string' && row.type ? row.type : 'CM'
+              const courseCode = typeof row.courseCode === 'string' && row.courseCode ? row.courseCode : ''
+              const courseName = typeof row.courseName === 'string' ? row.courseName : ''
+              const headline =
+                courseCode && courseName && courseName !== courseCode
+                  ? `${courseCode} — ${courseName}`
+                  : String(row.title || courseCode || row.name || row.id)
+              const classroom = typeof row.classroom === 'string' ? row.classroom.trim() : ''
+              const group = typeof row.group === 'string' ? row.group.trim() : ''
+              const teachers = typeof row.teachers === 'string' ? row.teachers.trim() : ''
+              const programId = typeof row.programId === 'string' ? row.programId.trim() : ''
+              const level = typeof row.level === 'string' ? row.level.trim() : ''
+              const isOptional = row.isOptional === true
+
+              return (
+                <article
+                  key={row.id}
+                  className="flex flex-col gap-3 px-5 py-4 transition-colors hover:bg-slate-50/60 dark:hover:bg-slate-800/40 sm:flex-row sm:items-start sm:gap-5"
+                >
+                  <div className="flex flex-wrap items-center gap-2 sm:w-40 sm:shrink-0 sm:flex-col sm:items-start sm:gap-1.5">
+                    <span className="mwg-trim inline-flex rounded-lg bg-[#1E3A8A]/10 px-2.5 py-1 text-xs font-bold tabular-nums text-[#1E3A8A] dark:bg-blue-500/15 dark:text-blue-300">
+                      {timeLabel}
+                    </span>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span
+                        className={`mwg-trim rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                          sessionType === 'TD' || sessionType === 'TP'
+                            ? 'bg-teal-50 text-[#0D9488] ring-1 ring-teal-200/80 dark:bg-teal-950/60 dark:text-teal-300 dark:ring-teal-800/80'
+                            : 'bg-slate-100 text-slate-700 ring-1 ring-slate-200/80 dark:bg-slate-800 dark:text-slate-300 dark:ring-slate-700'
+                        }`}
+                      >
+                        {sessionType}
+                      </span>
+                      {group && (
+                        <span className="mwg-trim rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-800 ring-1 ring-amber-200/80 dark:bg-amber-950/60 dark:text-amber-300 dark:ring-amber-800/80">
+                          Groupe {group}
+                        </span>
+                      )}
+                      {isOptional && (
+                        <span className="mwg-trim rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                          Optionnelle
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="min-w-0 flex-1 space-y-1.5">
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <h3 className="min-w-0 break-words text-sm font-semibold leading-relaxed text-slate-900 dark:text-slate-100">
+                        {headline}
+                      </h3>
+                      {showProgramBadge && (programId || level) && (
+                        <span className="mwg-trim shrink-0 rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-200">
+                          {[programId, level].filter(Boolean).join(' · ')}
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
+                      <span className="min-w-0 break-words">
+                        <strong className="font-medium text-slate-800 dark:text-slate-200">Salle :</strong>{' '}
+                        {classroom || 'Non précisée'}
+                      </span>
+                      {teachers && (
+                        <span className="min-w-0 break-words">
+                          <strong className="font-medium text-slate-800 dark:text-slate-200">Enseignant(s) :</strong>{' '}
+                          {teachers}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                </article>
+              )
+            })}
+          </div>
+        </section>
+      ))}
+    </div>
+  )
+}
+
 function Rows({
   rows,
   onAction,
@@ -874,7 +1125,7 @@ function Rows({
             {fields.length > 0 && (
               <div className="mt-2.5 grid gap-x-6 gap-y-1.5 sm:grid-cols-2 lg:grid-cols-3">
                 {fields.map(([key, value]) => (
-                  <p key={key} className="min-w-0 min-w-0 break-words text-xs leading-relaxed text-slate-600 dark:text-slate-400">
+                  <p key={key} className="min-w-0 break-words text-xs leading-relaxed text-slate-600 dark:text-slate-400">
                     <span className="font-medium text-slate-800 dark:text-slate-200">{human(key)} :</span> {displayValue(value)}
                   </p>
                 ))}

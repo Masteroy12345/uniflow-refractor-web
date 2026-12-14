@@ -65,6 +65,7 @@ export const CAMPUS_UNIVERSITIES: readonly CampusUniversityOption[] = [
           { id: 'BOV', name: 'Biologie et Physiologie Végétales', levels: L2_TO_D3 },
           { id: 'MCB', name: 'Microbiologie', levels: L2_TO_D3 },
           { id: 'STU', name: 'Sciences de la Terre et de l’Univers (Géologie)', levels: LMD_FULL },
+          { id: 'ENR', name: 'Énergies Renouvelables', levels: LICENCE_ONLY },
         ],
       },
       {

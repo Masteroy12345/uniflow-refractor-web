@@ -178,7 +178,8 @@ export async function completeCampusPasswordReset(code: string, newPassword: str
 
 export async function listCampusRows(collectionName: string, profile: CampusProfile, constraints: QueryConstraint[] = []): Promise<CampusRow[]> {
   const { firestore } = getFirebaseWebServices()
-  const snapshot = await getDocs(query(collection(firestore, collectionName), ...constraints, limit(100)))
+  const pageLimit = collectionName === 'academic_schedules' || collectionName === 'academic_courses' ? 700 : 100
+  const snapshot = await getDocs(query(collection(firestore, collectionName), ...constraints, limit(pageLimit)))
   return snapshot.docs.map((item) => ({ id: item.id, ...item.data() }))
 }
 
