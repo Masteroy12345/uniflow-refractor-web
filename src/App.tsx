@@ -3,7 +3,6 @@ import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react'
 import { AnimatePresence } from 'framer-motion'
 import SEOHead from './components/SEOHead'
 import { FirebaseCampusLayout } from './components/layout/FirebaseCampusLayout'
-import { AdminLayout } from './components/layout/AdminLayout'
 import { RoleProvider, useUserRole, type Role } from './utils/userRole'
 import { IdleTimer } from './components/IdleTimer'
 import { GlobalNetworkToast } from './components/GlobalNetworkToast'
@@ -62,19 +61,6 @@ const PromotionPage = lazy(() => import('./pages/PromotionPage'))
 const ForgotPasswordPage = lazy(() => import('./pages/auth/ForgotPasswordPage'))
 const ResetPasswordPage = lazy(() => import('./pages/auth/ResetPasswordPage'))
 const GuestVisioPage = lazy(() => import('./pages/GuestVisioPage'))
-
-// Admin pages lazy loaded
-const AdminDashboardPage = lazy(() => import('./pages/admin/AdminDashboardPage'))
-const AdminUsersPage = lazy(() => import('./pages/admin/AdminUsersPage'))
-const AdminCoursesPage = lazy(() => import('./pages/admin/AdminCoursesPage'))
-const AdminSettingsPage = lazy(() => import('./pages/admin/AdminSettingsPage'))
-const AdminReportsPage = lazy(() => import('./pages/admin/AdminReportsPage'))
-const AdminActivityPage = lazy(() => import('./pages/admin/AdminActivityPage'))
-const AdminSecurityPage = lazy(() => import('./pages/admin/AdminSecurityPage'))
-const AdminAudiencePage = lazy(() => import('./pages/admin/AdminAudiencePage'))
-const AdminTeamPage = lazy(() => import('./pages/admin/AdminTeamPage'))
-const AdminNewsAndNotificationsPage = lazy(() => import('./pages/admin/AdminNewsAndNotificationsPage'))
-const AdminAcademicHubPage = lazy(() => import('./pages/AdminAcademicHubPage'))
 
 /**
  * Écran d'attente : squelette immédiat, puis Uni « réfléchit » si l'attente
@@ -278,7 +264,8 @@ export default function App() {
 
               {/* Universitaire & Services Campus */}
               <Route path="/app/presences" element={<Shell><FirebaseCampusPage /></Shell>} />
-              <Route path="/app/gestion-presences" element={<Shell><UniversityRoute roles={['delegate', 'teacher']}><FirebaseCampusPage /></UniversityRoute></Shell>} />
+              <Route path="/app/gestion-presences" element={<Shell><UniversityRoute roles={['delegate', 'teacher', 'admin']}><FirebaseCampusPage /></UniversityRoute></Shell>} />
+              <Route path="/app/depots" element={<Shell><UniversityRoute roles={['delegate', 'teacher', 'admin']}><FirebaseCampusPage /></UniversityRoute></Shell>} />
               <Route path="/app/mail" element={<Shell><FirebaseCampusPage /></Shell>} />
               <Route path="/app/webmail" element={<Navigate to="/app/mail" replace />} />
               <Route path="/app/notifications" element={<Shell><FirebaseCampusPage /></Shell>} />
@@ -304,27 +291,17 @@ export default function App() {
               <Route path="/app/sentinelle" element={<Navigate to="/app" replace />} />
               <Route path="/app/evaluations" element={<Shell><TeacherGradingPage /></Shell>} />
               {/* Administration */}
-              <Route path="/admin" element={<AdminRoute><AdminLayout /></AdminRoute>}>
-                <Route index element={<AdminDashboardPage />} />
-                <Route path="actualites-notifications" element={<AdminNewsAndNotificationsPage />} />
-                <Route path="actualites" element={<Navigate to="/admin/actualites-notifications" replace />} />
-                <Route path="utilisateurs" element={<AdminUsersPage />} />
-                <Route path="equipe" element={<AdminTeamPage />} />
-                <Route path="cours" element={<AdminCoursesPage />} />
-                <Route path="parametres" element={<AdminSettingsPage />} />
-                <Route path="rapports" element={<AdminReportsPage />} />
-                <Route path="audience" element={<AdminAudiencePage />} />
-                <Route path="activite" element={<AdminActivityPage />} />
-                <Route path="securite" element={<AdminSecurityPage />} />
-                <Route path="structure" element={<AdminAcademicHubPage />} />
-                <Route path="ue" element={<AdminAcademicHubPage />} />
-                <Route path="salles" element={<AdminAcademicHubPage />} />
-                <Route path="etudiants" element={<AdminAcademicHubPage />} />
-                <Route path="enseignants" element={<AdminAcademicHubPage />} />
-                <Route path="historique-presences" element={<AdminAcademicHubPage />} />
-                <Route path="analytics" element={<AdminAcademicHubPage />} />
-                <Route path="*" element={<NotFoundPage />} />
-              </Route>
+              <Route path="/admin" element={<Shell><AdminRoute><FirebaseCampusPage /></AdminRoute></Shell>} />
+              <Route path="/admin/validations" element={<Shell><AdminRoute><FirebaseCampusPage /></AdminRoute></Shell>} />
+              <Route path="/admin/utilisateurs" element={<Navigate to="/app/etudiants" replace />} />
+              <Route path="/admin/etudiants" element={<Navigate to="/app/etudiants" replace />} />
+              <Route path="/admin/inscriptions" element={<Navigate to="/app/inscriptions" replace />} />
+              <Route path="/admin/paiements" element={<Navigate to="/app/paiements" replace />} />
+              <Route path="/admin/cours" element={<Navigate to="/app/cours" replace />} />
+              <Route path="/admin/ue" element={<Navigate to="/app/cours" replace />} />
+              <Route path="/admin/salles" element={<Navigate to="/app/salles" replace />} />
+              <Route path="/admin/*" element={<Navigate to="/admin" replace />} />
+              <Route path="/app/validations" element={<Shell><AdminRoute><FirebaseCampusPage /></AdminRoute></Shell>} />
 
               <Route path="*" element={<NotFoundPage />} />
             </Routes>

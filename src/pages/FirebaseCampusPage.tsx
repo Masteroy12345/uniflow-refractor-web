@@ -20,9 +20,14 @@ import {
 } from '../lib/uy1Catalog'
 import CampusDataTable from '../components/campus/CampusDataTable'
 import WeeklyTimetableMatrix from '../components/campus/WeeklyTimetableMatrix'
+import AdminValidationCenter from '../components/campus/AdminValidationCenter'
+import { getAdminValidationActions } from '../lib/adminValidationModel'
 import {
   createAssignmentSubmission,
   createCourseEnrollment,
+  applyAdminValidation,
+  loadAdminValidationHub,
+  type AdminHubSectionKey,
   loadCampusModule,
   loadDashboard,
   updateCampusProfile,
@@ -50,7 +55,9 @@ const definitions: Record<string, ModuleDef> = {
   library: { title: 'Bibliothèque académique', description: 'Supports de cours, ouvrages et ressources publiées par le campus.', iconSrc: '/icons/nav/library.png', module: 'library', route: '/app/bibliotheque' },
   notifications: { title: 'Notifications', description: 'Annonces et alertes institutionnelles adressées à votre compte.', iconSrc: '/icons/nav/notifications.png', module: 'notifications', route: '/app/notifications' },
   classrooms: { title: 'Salles de cours', description: 'Amphithéâtres, salles de TD et capacités du campus.', iconSrc: '/icons/nav/rooms.png', module: 'classrooms', route: '/app/salles' },
-  students: { title: 'Annuaire étudiant', description: 'Annuaire universitaire réservé à l’administration du campus.', iconSrc: '/icons/nav/students.png', module: 'students', route: '/app/etudiants' },
+  students: { title: 'Comptes & rôles', description: 'Gestion des comptes étudiants, délégués, enseignants et administrateurs.', iconSrc: '/icons/nav/students.png', module: 'users_all', route: '/app/etudiants' },
+  validations: { title: 'Centre de validations', description: 'Traitement centralisé des demandes et publications du campus.', iconSrc: '/icons/nav/coordination.png', route: '/app/validations' },
+  submissions: { title: 'Dépôts & rendus', description: 'Rendus des travaux et suivi des évaluations.', iconSrc: '/icons/nav/assignments.png', module: 'submissions', route: '/app/depots' },
   tuition: { title: 'Frais de scolarité', description: 'Suivi des paiements et reçus institutionnels.', iconSrc: '/icons/nav/paiements.png', module: 'tuition', route: '/app/paiements' },
   scholarships: { title: 'Bourses', description: 'Dispositifs d’aide et bourses publiés par l’établissement.', iconSrc: '/icons/nav/bourses.png', module: 'scholarships', route: '/app/bourses' },
   profile: { title: 'Mon profil campus', description: 'Identité universitaire et coordonnées synchronisées dans users/{uid}.', iconSrc: '/icons/nav/settings.png', route: '/app/profil' },
@@ -58,6 +65,8 @@ const definitions: Record<string, ModuleDef> = {
 
 const aliases: Record<string, string> = {
   '/app': 'dashboard',
+  '/admin': 'validations', '/admin/validations': 'validations', '/app/validations': 'validations',
+  '/app/depots': 'submissions',
   '/app/accueil-compact': 'dashboard',
   '/app/cours': 'courses',
   '/app/emploi-du-temps': 'schedule',
@@ -194,9 +203,11 @@ export default function FirebaseCampusPage() {
 
   const [rows, setRows] = useState<CampusRow[]>([])
   const [dashboard, setDashboard] = useState<Record<string, CampusRow[]> | null>(null)
+  const [hubData, setHubData] = useState<Record<AdminHubSectionKey, CampusRow[]> | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
+  const [rowBusy, setRowBusy] = useState('')
   const [search, setSearch] = useState('')
   const [facultyFilter, setFacultyFilter] = useState('')
   const [programFilter, setProgramFilter] = useState('')
@@ -233,10 +244,11 @@ export default function FirebaseCampusPage() {
     if (!profile) return
     setLoading(true)
     setError('')
-    setNotice('')
     try {
       if (moduleKey === 'dashboard') {
         setDashboard(await loadDashboard(profile))
+      } else if (moduleKey === 'validations') {
+        setHubData(await loadAdminValidationHub(profile))
       } else if (moduleKey === 'profile') {
         setRows([])
       } else {
@@ -616,6 +628,32 @@ export default function FirebaseCampusPage() {
     { label: 'Bourses publiées', count: dashboard?.scholarships?.length ?? 0, to: '/app/bourses', accent: 'text-[#0D9488]', iconSrc: '/icons/nav/bourses.png' },
   ]
 
+  const renderAdminActions = (collectionName: string) => (row: CampusRow) => {
+    if (!profile) return null
+    const actions = getAdminValidationActions(collectionName, row, profile.role, profile.uid)
+    const change = async (patch: Record<string, unknown>, label: string, notify?: { title: string; message: string }) => {
+      const key = `${collectionName}:${row.id}`
+      setRowBusy(key)
+      try {
+        const recipientUid = String(row.studentUid || row.uid || row.id)
+        await applyAdminValidation(profile, collectionName, row.id, patch, notify ? { ...notify, recipientUid } : undefined)
+        setNotice(`${label} — ${String(row.title || row.displayName || row.courseCode || row.id)}`)
+        await refresh()
+      } catch (reason) { setError(reason instanceof Error ? reason.message : 'La mise à jour a échoué.') }
+      finally { setRowBusy('') }
+    }
+    return <div className="flex flex-wrap items-center gap-2" onClick={(event) => event.stopPropagation()}>
+      {collectionName === 'users' && String(row.uid || row.id) !== profile.uid && <>
+        <select aria-label={`Rôle de ${String(row.displayName || row.email || row.id)}`} value={String(row.role || 'student')} onChange={(event) => void change({ role: event.target.value }, 'Rôle mis à jour')} className="min-h-11 rounded-lg border border-slate-300 bg-white px-2 text-xs text-slate-900 dark:border-slate-600 dark:bg-slate-900 dark:text-white">{['student','delegate','teacher','admin'].map((role) => <option key={role}>{role}</option>)}</select>
+        <button type="button" className="min-h-11 rounded-lg border border-slate-300 px-3 text-xs font-semibold dark:border-slate-600" onClick={() => navigate(`/app/validations?edit=${encodeURIComponent(String(row.uid || row.id))}`)}>Éditer cursus</button>
+      </>}
+      {rowBusy === `${collectionName}:${row.id}` && <ArrowClockwise className="animate-spin" size={17} />}
+      {actions.map((action) => <button type="button" key={action.id} disabled={Boolean(rowBusy)} onClick={() => void change(action.patch, action.label, action.notifyTitle ? { title: action.notifyTitle, message: action.notifyMessage || action.label } : undefined)} className={`min-h-11 rounded-lg border px-3 text-xs font-semibold disabled:opacity-50 ${action.tone === 'success' ? 'border-teal-300 bg-teal-50 text-teal-900 dark:border-teal-800 dark:bg-teal-950 dark:text-teal-200' : action.tone === 'warning' ? 'border-amber-300 bg-amber-50 text-amber-900 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-200' : action.tone === 'danger' ? 'border-red-300 bg-red-50 text-red-900 dark:border-red-800 dark:bg-red-950 dark:text-red-200' : 'border-slate-300 bg-slate-100 text-slate-800 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100'}`}>{action.label}</button>)}
+    </div>
+  }
+
+  if (moduleKey === 'validations' && profile) return <div className="space-y-5"><header className="flex flex-wrap items-end justify-between gap-3"><div><h1 className="text-2xl font-bold tracking-tight">{definition.title}</h1><p className="mt-1 text-sm text-slate-600 dark:text-slate-300">{definition.description}</p></div><div className="flex flex-wrap gap-2"><input value={search} onChange={(event) => setSearch(event.target.value)} aria-label="Rechercher dans les validations" placeholder="Rechercher…" className="min-h-11 rounded-xl border border-slate-300 bg-white px-3 text-sm text-slate-900 dark:border-slate-600 dark:bg-slate-900 dark:text-white"/><button type="button" onClick={() => void refresh()} disabled={loading} className="min-h-11 rounded-xl border border-slate-300 px-4 text-sm font-semibold text-slate-800 disabled:opacity-50 dark:border-slate-600 dark:text-white">{loading ? 'Actualisation…' : 'Actualiser'}</button></div></header><AdminValidationCenter profile={profile} hubData={hubData} loading={loading} search={search} statusPillClass={statusPillClass} onRefresh={refresh} onNotify={setNotice} onError={setError} />{notice && <p role="status" className="rounded-xl border border-teal-200 bg-teal-50 p-3 text-sm text-teal-900 dark:border-teal-800 dark:bg-teal-950 dark:text-teal-100">{notice}</p>}{error && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-900 dark:border-red-800 dark:bg-red-950 dark:text-red-100">{error}</p>}</div>
+
   return (
     <div className="space-y-8">
       {/* Page header */}
@@ -698,6 +736,7 @@ export default function FirebaseCampusPage() {
       {/* Dashboard */}
       {moduleKey === 'dashboard' && !error && (
         <div className="space-y-8">
+          {profile?.role === 'admin' && <section className="rounded-3xl border border-[#1E3A8A]/20 bg-gradient-to-br from-white via-blue-50 to-teal-50 p-5 dark:border-blue-900/70 dark:from-[#131C31] dark:via-[#17233C] dark:to-teal-950/40"><div className="flex flex-wrap items-center justify-between gap-4"><div><p className="text-xs font-bold uppercase tracking-wider text-[#1E3A8A] dark:text-blue-300">Administration campus</p><h2 className="mt-1 text-xl font-bold">Centre de validations administrateur</h2><p className="mt-1 text-sm text-slate-700 dark:text-slate-200 tabular-nums">{(dashboard?.enrollments || []).filter(r => ['pending','submitted','draft'].includes(String(r.status || '').toLowerCase())).length} inscriptions · {(dashboard?.tuition || []).filter(r => ['pending','submitted','draft'].includes(String(r.status || '').toLowerCase())).length} paiements en attente</p></div><div className="flex flex-wrap gap-2">{[['Ouvrir les validations','/app/validations'],['Inscriptions','/app/inscriptions'],['Paiements','/app/paiements'],['Comptes','/app/etudiants']].map(([label,to])=><button key={to} type="button" onClick={()=>navigate(to)} className="min-h-11 rounded-xl bg-[#1E3A8A] px-3 text-sm font-semibold text-white hover:bg-[#172E6E]">{label}</button>)}</div></div></section>}
           <section className="relative flex items-center justify-between gap-6 overflow-hidden rounded-3xl border border-slate-200 bg-gradient-to-br from-white via-blue-50/60 to-teal-50/70 p-6 shadow-sm dark:border-[#23314D] dark:from-[#131C31] dark:via-[#17233C] dark:to-teal-950/30 sm:p-8">
             <div className="relative z-10 max-w-3xl">
               <p className="text-xs font-semibold uppercase tracking-widest text-teal-700 dark:text-teal-300">{getUniversity(profile?.universityId || 'uy1').name}</p>
@@ -990,7 +1029,7 @@ export default function FirebaseCampusPage() {
               <RowsSkeleton count={5} />
             ) : error ? null : filteredRows.length ? (
               moduleKey === 'schedule' ? (
-                <WeeklyTimetableMatrix rows={filteredRows} showProgramBadge={true} statusPillClass={statusPillClass} />
+                <WeeklyTimetableMatrix rows={filteredRows} showProgramBadge={true} statusPillClass={statusPillClass} renderSessionActions={profile?.role === 'admin' || profile?.role === 'teacher' ? renderAdminActions('academic_schedules') : undefined} />
               ) : (
                 <CampusDataTable
                   moduleKey={moduleKey}
@@ -1003,6 +1042,7 @@ export default function FirebaseCampusPage() {
                       : undefined
                   }
                   actionLabel="Déposer un rendu"
+                  renderRowActions={profile ? renderAdminActions(moduleKey === 'students' ? 'users' : moduleKey === 'courses' ? 'academic_courses' : moduleKey === 'schedule' ? 'academic_schedules' : moduleKey === 'assignments' ? 'academic_assignments' : moduleKey === 'enrollments' ? 'academic_enrollments' : moduleKey === 'tuition' ? 'tuition_payments' : moduleKey === 'submissions' ? 'academic_submissions' : moduleKey === 'grades' ? 'academic_grades' : moduleKey === 'attendance' ? 'attendance_records' : moduleKey === 'attendance_sessions' ? 'attendance_sessions' : moduleKey === 'classrooms' ? 'classrooms' : moduleKey === 'scholarships' ? 'scholarships' : moduleKey === 'library' ? 'academic_library' : '') : undefined}
                 />
               )
             ) : (

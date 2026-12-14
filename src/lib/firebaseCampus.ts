@@ -33,6 +33,7 @@ import {
   type CampusRole,
   type StudentSignupInput,
 } from './firebaseCampusModel'
+import { sanitizeAdminUserPatch } from './adminValidationModel'
 
 export type { CampusRole } from './firebaseCampusModel'
 export type CampusProfile = {
@@ -179,13 +180,69 @@ export async function completeCampusPasswordReset(code: string, newPassword: str
 export async function listCampusRows(collectionName: string, profile: CampusProfile, constraints: QueryConstraint[] = []): Promise<CampusRow[]> {
   const { firestore } = getFirebaseWebServices()
   const pageLimit =
-    collectionName === 'academic_schedules' || collectionName === 'academic_courses'
+    collectionName === 'users'
+      ? 500
+      : ['academic_enrollments', 'academic_submissions', 'academic_grades', 'tuition_payments'].includes(collectionName)
+        ? 300
+        : collectionName === 'academic_schedules' || collectionName === 'academic_courses'
       ? 2500
       : collectionName === 'classrooms'
         ? 250
         : 100
   const snapshot = await getDocs(query(collection(firestore, collectionName), ...constraints, limit(pageLimit)))
   return snapshot.docs.map((item) => ({ id: item.id, ...item.data() }))
+}
+
+export async function applyAdminValidation(
+  profile: CampusProfile,
+  collectionName: string,
+  docId: string,
+  patch: Record<string, unknown>,
+  notify?: { recipientUid?: string; title: string; message: string },
+): Promise<void> {
+  const { firestore } = getFirebaseWebServices()
+  const safePatch = collectionName === 'users' ? sanitizeAdminUserPatch(patch) : { ...patch }
+  if (collectionName === 'scholarships' || collectionName === 'academic_library') {
+    if (safePatch.isPublished === false) delete safePatch.isPublished
+  }
+  if (Object.keys(safePatch).length === 0) throw new Error('Aucune modification autorisée à appliquer.')
+  await updateDoc(doc(firestore, collectionName, docId), { ...safePatch, updatedAt: serverTimestamp() })
+  if (typeof notify?.recipientUid === 'string' && notify.recipientUid.trim()) {
+    await setDoc(doc(collection(firestore, 'notifications')), {
+      recipientUid: notify.recipientUid,
+      universityId: profile.universityId,
+      title: notify.title,
+      description: notify.message,
+      message: notify.message,
+      type: 'validation',
+      status: 'unread',
+      createdBy: profile.uid,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    }).catch(() => undefined)
+  }
+}
+
+export type AdminHubSectionKey = 'users_all' | 'enrollments' | 'tuition' | 'submissions' | 'grades' | 'courses' | 'schedule' | 'assignments' | 'attendance' | 'attendance_sessions' | 'classrooms' | 'scholarships'
+
+export async function loadAdminValidationHub(profile: CampusProfile): Promise<Record<AdminHubSectionKey, CampusRow[]>> {
+  const modules: AdminHubSectionKey[] = ['users_all', 'enrollments', 'tuition', 'submissions', 'grades', 'courses', 'schedule', 'assignments', 'attendance', 'attendance_sessions', 'classrooms', 'scholarships']
+  const results = await Promise.allSettled(modules.map((module) => loadCampusModule(module, profile)))
+  const data = {} as Record<AdminHubSectionKey, CampusRow[]>
+  let successCount = 0
+  let firstError: unknown
+  results.forEach((result, index) => {
+    const module = modules[index]
+    if (result.status === 'fulfilled') {
+      data[module] = result.value
+      successCount += 1
+    } else {
+      data[module] = []
+      firstError ??= result.reason
+    }
+  })
+  if (successCount === 0 && firstError) throw firstError
+  return data
 }
 
 export async function loadCampusModule(module: string, profile: CampusProfile): Promise<CampusRow[]> {

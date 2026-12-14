@@ -17,6 +17,14 @@ type NavGroup = { title: string; items: NavItem[] }
 
 const NAV_GROUPS: NavGroup[] = [
   {
+    title: 'Administration',
+    items: [
+      { to: '/app/validations', label: 'Validations', iconSrc: '/icons/nav/coordination.png', roles: ['admin'] },
+      { to: '/app/etudiants', label: 'Comptes & rôles', iconSrc: '/icons/nav/students.png', roles: ['admin'] },
+      { to: '/app/depots', label: 'Dépôts & rendus', iconSrc: '/icons/nav/assignments.png', roles: ['admin'] },
+    ],
+  },
+  {
     title: 'Général',
     items: [
       { to: '/app', label: 'Vue d’ensemble', iconSrc: '/icons/nav/dashboard.png' },
@@ -30,6 +38,7 @@ const NAV_GROUPS: NavGroup[] = [
       { to: '/app/emploi-du-temps', label: 'Emploi du temps', iconSrc: '/icons/nav/schedule.png' },
       { to: '/app/inscriptions', label: 'Inscriptions', iconSrc: '/icons/nav/inscriptions.png' },
       { to: '/app/devoirs', label: 'Devoirs', iconSrc: '/icons/nav/assignments.png' },
+      { to: '/app/depots', label: 'Dépôts & rendus', iconSrc: '/icons/nav/assignments.png', roles: ['delegate', 'teacher'] },
       { to: '/app/notes', label: 'Notes & résultats', iconSrc: '/icons/nav/grades.png' },
       { to: '/app/presences', label: 'Présences', iconSrc: '/icons/nav/attendance.png' },
       { to: '/app/gestion-presences', label: 'Séances d’appel', iconSrc: '/icons/nav/coordination.png', roles: ['delegate', 'teacher', 'admin'] },
@@ -42,7 +51,6 @@ const NAV_GROUPS: NavGroup[] = [
       { to: '/app/salles', label: 'Salles de cours', iconSrc: '/icons/nav/rooms.png' },
       { to: '/app/paiements', label: 'Frais de scolarité', iconSrc: '/icons/nav/paiements.png', roles: ['student', 'admin'] },
       { to: '/app/bourses', label: 'Bourses', iconSrc: '/icons/nav/bourses.png' },
-      { to: '/app/etudiants', label: 'Annuaire', iconSrc: '/icons/nav/students.png', roles: ['admin'] },
     ],
   },
   {

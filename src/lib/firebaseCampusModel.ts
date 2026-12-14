@@ -126,6 +126,9 @@ export function buildCampusQueryPlan(module: string, profile: CampusProfileScope
           { field: 'role', op: '==', value: 'student' },
         ],
       }
+    case 'users_all':
+      if (profile.role !== 'admin') return null
+      return { collection: 'users', filters: [{ field: 'universityId', op: '==', value: profile.universityId }] }
     default:
       return null
   }
@@ -134,5 +137,6 @@ export function buildCampusQueryPlan(module: string, profile: CampusProfileScope
 export function dashboardModulesForRole(role: CampusRole): string[] {
   const base = ['courses', 'schedule', 'assignments', 'grades', 'attendance', 'enrollments', 'scholarships', 'notifications']
   if (role === 'student' || role === 'admin') base.push('tuition')
+  if (role === 'admin') base.push('submissions', 'users_all')
   return base
 }
