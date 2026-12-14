@@ -214,7 +214,7 @@ export function FirebaseCampusLayout({ children }: { children: React.ReactNode }
   return (
     <div className="min-h-screen bg-[#F8FAFC] text-[#0F172A] antialiased dark:bg-[#0B1120] dark:text-slate-100 lg:flex">
       {/* Desktop persistent sidebar */}
-      <aside className="hidden border-r border-slate-200/80 dark:border-[#23314D] lg:sticky lg:top-0 lg:block lg:h-screen lg:w-64 lg:shrink-0">
+      <aside className="hidden border-r border-slate-200/80 dark:border-[#23314D] print:hidden lg:sticky lg:top-0 lg:block lg:h-screen lg:w-64 lg:shrink-0">
         {sidebarContent}
       </aside>
 
@@ -233,7 +233,7 @@ export function FirebaseCampusLayout({ children }: { children: React.ReactNode }
 
       {/* Main content area */}
       <main className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-20 flex h-16 items-center justify-between gap-3 border-b border-slate-200/80 bg-white/95 px-4 backdrop-blur-md dark:border-[#23314D] dark:bg-[#131C31]/95 sm:px-8">
+        <header className="sticky top-0 z-20 flex h-16 items-center justify-between gap-3 border-b border-slate-200/80 bg-white/95 px-4 backdrop-blur-md dark:border-[#23314D] dark:bg-[#131C31]/95 print:hidden sm:px-8">
           <div className="flex min-w-0 items-center gap-2.5 text-xs text-slate-500 dark:text-slate-400">
             <button
               type="button"
@@ -285,7 +285,7 @@ export function FirebaseCampusLayout({ children }: { children: React.ReactNode }
           </div>
         </header>
 
-        <div className="mx-auto w-full max-w-7xl flex-1 px-4 py-7 sm:px-8 sm:py-10">
+        <div className="mx-auto w-full max-w-[1440px] flex-1 px-4 py-7 sm:px-8 sm:py-10">
           {children}
         </div>
       </main>
