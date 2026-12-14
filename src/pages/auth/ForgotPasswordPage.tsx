@@ -57,22 +57,22 @@ export default function ForgotPasswordPage() {
           status="success"
           title="Lien envoyé avec succès"
           description={
-            <div className="space-y-3.5 text-xs text-slate-600 leading-relaxed text-left">
+            <div className="space-y-3.5 text-xs text-slate-700 leading-relaxed text-left dark:text-slate-200">
               <p>
                 Un email de réinitialisation a été envoyé à <strong>{email.trim()}</strong>. Le lien est
                 valable pendant 1 heure.
               </p>
-              <div className="rounded-2xl border border-amber-300 bg-amber-50/90 p-4 text-amber-950 shadow-xs">
-                <div className="flex items-center gap-2 font-bold text-amber-900 text-xs sm:text-sm mb-1.5">
-                  <WarningCircle weight="fill" className="h-4.5 w-4.5 text-amber-600 shrink-0" />
+              <div className="rounded-2xl border border-amber-300 bg-amber-50 p-4 text-amber-950 shadow-xs dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-100">
+                <div className="flex items-center gap-2 font-bold text-amber-900 text-xs dark:text-amber-200 sm:text-sm mb-1.5">
+                  <WarningCircle weight="fill" className="h-4.5 w-4.5 text-amber-600 shrink-0 dark:text-amber-300" />
                   <span>Vérifiez impérativement votre dossier SPAM</span>
                 </div>
-                <p className="text-xs text-amber-900/90 leading-relaxed">
+                <p className="text-xs text-amber-900/90 leading-relaxed dark:text-amber-100">
                   Selon les filtres de votre messagerie (Gmail, Outlook, Yahoo, messagerie UY1), nos
                   messages automatiques peuvent être classés dans le dossier{' '}
                   <strong>Spam / Courrier indésirable</strong> ou <strong>Promotions</strong>.
                 </p>
-                <div className="mt-3 pt-2.5 border-t border-amber-200/80 text-[11px] text-amber-800 flex flex-wrap items-center justify-between gap-1">
+                <div className="mt-3 pt-2.5 border-t border-amber-200/80 text-[11px] text-amber-800 dark:border-amber-800 dark:text-amber-200 flex flex-wrap items-center justify-between gap-1">
                   <span>
                     Expéditeur : <strong>uniflow@kernelforge.codes</strong>
                   </span>
@@ -110,7 +110,7 @@ export default function ForgotPasswordPage() {
         <ActionResultSlot result={result} />
 
         <div>
-          <label htmlFor="forgot-email" className="mb-1.5 block text-xs font-bold text-slate-700 tracking-tight">
+          <label htmlFor="forgot-email" className="mb-1.5 block text-sm font-semibold text-slate-700 dark:text-slate-200 tracking-tight">
             Adresse email de votre compte
           </label>
           <div className="relative">
@@ -150,12 +150,12 @@ export default function ForgotPasswordPage() {
           )}
         </motion.button>
 
-        <div className="rounded-2xl border border-slate-200 bg-slate-50/80 p-3.5 text-left text-xs text-slate-600 shadow-xs">
-          <p className="font-bold text-slate-700 flex items-center gap-1.5 mb-1 text-xs">
+        <div className="rounded-2xl border border-slate-200 bg-slate-50 p-3.5 text-left text-xs text-slate-700 shadow-xs dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">
+          <p className="font-bold text-slate-800 flex dark:text-slate-100 items-center gap-1.5 mb-1 text-xs">
             <Info weight="fill" className="h-4 w-4 text-[#1E3A8A]" />
             <span>Où trouver l'email de réinitialisation ?</span>
           </p>
-          <p className="leading-relaxed text-[11px] text-slate-500">
+          <p className="leading-relaxed text-xs text-slate-600 dark:text-slate-300">
             Les messages envoyés automatiquement arrivent parfois dans le dossier{' '}
             <strong>Spam / Courriers indésirables</strong> ou <strong>Promotions</strong> selon votre
             fournisseur. Pensez à vérifier ces dossiers après envoi.

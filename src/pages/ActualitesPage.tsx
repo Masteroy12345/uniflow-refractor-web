@@ -34,6 +34,13 @@ const CHANNELS = [
   'Mises à jour & Tests',
 ]
 
+const INSTITUTIONAL_NEWS: NewsItem[] = [
+  { id: 'uy1-campus-2026', title: 'UniFlow accompagne la vie académique à l’Université de Yaoundé I', content: 'Le portail UniFlow rassemble les informations utiles aux étudiants et aux équipes pédagogiques : cours, emplois du temps, devoirs, résultats et annonces. Les données affichées dans votre espace dépendent des publications de votre établissement et de votre profil campus.', channel: 'Communiqué Officiel', author: 'KERNEL FORGE', createdAt: '2026-09-01T09:00:00.000Z', pinned: true, important: true, tags: ['UY1', 'campus', 'information'] },
+  { id: 'uy1-schedule-2026', title: 'Consultez les emplois du temps et vérifiez les mises à jour', content: 'Les horaires peuvent évoluer selon les décisions des départements et des enseignants. Consultez régulièrement votre espace étudiant et confirmez la filière et le niveau associés à votre profil avant de vous déplacer.', channel: 'Pédagogie & Emploi du Temps', author: 'Équipe UniFlow', createdAt: '2026-09-02T09:00:00.000Z', tags: ['emploi du temps', 'Faculté des Sciences'] },
+  { id: 'uy1-resources-2026', title: 'Retrouvez les ressources pédagogiques publiées pour votre cursus', content: 'Les supports de cours disponibles sont classés par programme et niveau. Si une ressource attendue manque, rapprochez-vous de votre enseignant ou du secrétariat pédagogique afin qu’elle soit publiée par la source officielle.', channel: 'Bibliothèque Universitaire', author: 'Équipe UniFlow', createdAt: '2026-09-03T09:00:00.000Z', tags: ['bibliothèque', 'cours', 'ressources'] },
+  { id: 'kernel-forge-release-2026', title: 'Conseils pour utiliser UniFlow en mobilité', content: 'Gardez votre profil campus à jour, vérifiez votre connexion avant un dépôt de devoir et conservez une copie de vos travaux. Pour signaler un problème d’accès ou proposer une amélioration, contactez KERNEL FORGE depuis la page Contact.', channel: 'Mises à jour & Tests', author: 'KERNEL FORGE', createdAt: '2026-09-04T09:00:00.000Z', tags: ['guide', 'support', 'mise à jour'] },
+]
+
 export default function ActualitesPage() {
   const [news, setNews] = useState<NewsItem[]>([])
   const [loading, setLoading] = useState(true)
@@ -47,9 +54,10 @@ export default function ActualitesPage() {
       setLoading(true)
       try {
         const items = await newsApi.list()
-        if (isMounted) setNews(items)
+        if (isMounted) setNews(items.length ? items : INSTITUTIONAL_NEWS)
       } catch (err) {
         console.warn('Erreur de chargement des actualités:', err)
+        if (isMounted) setNews(INSTITUTIONAL_NEWS)
       } finally {
         if (isMounted) setLoading(false)
       }
@@ -102,24 +110,24 @@ export default function ActualitesPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#F7F9FC] text-slate-800 font-sans selection:bg-[#0D9488] selection:text-white flex flex-col justify-between">
-      <div>
+    <div className="min-h-screen bg-[#F7F9FC] text-slate-800 dark:text-slate-100 font-sans selection:bg-[#0D9488] selection:text-white flex flex-col justify-between">
+      <div className="flex-1">
         <LandingNavbar />
 
         {/* =========================================================================
             HERO BANNER - Design Pinterest Bento Newsroom
            ========================================================================= */}
-        <section className="relative overflow-hidden bg-gradient-to-br from-[#0B132B] via-[#1E3A8A] to-[#0D9488] text-white py-16 sm:py-20 px-6 border-b border-white/10">
+        <section className="mwg-defer mwg-fluid-hero relative overflow-hidden bg-gradient-to-br from-[#0B132B] via-[#1E3A8A] to-[#0D9488] text-white py-16 sm:py-20 px-6 border-b border-white/10">
           <div className="absolute -right-24 -top-24 w-96 h-96 rounded-full bg-cyan-400/20 blur-3xl pointer-events-none" />
           <div className="absolute -left-20 -bottom-20 w-80 h-80 rounded-full bg-blue-600/25 blur-3xl pointer-events-none" />
 
           <div className="mx-auto max-w-6xl relative z-10 space-y-6 text-center">
-            <div className="inline-flex items-center gap-2 rounded-full bg-white/15 px-4 py-1.5 text-xs font-bold uppercase tracking-wider backdrop-blur-md border border-white/20 text-cyan-200">
-              <Sparkles className="h-4 w-4 text-amber-300" />
+            <div className="inline-flex items-center gap-2 rounded-full bg-white dark:bg-[#111A2D]/15 px-4 py-1.5 text-xs font-bold uppercase tracking-wider backdrop-blur-md border border-white/20 text-cyan-200">
+              <img src="/icons/nav/notifications.png" alt="" aria-hidden="true" className="h-8 w-8 object-contain" />
               <span>Actualités UniFlow</span>
             </div>
 
-            <h1 className="text-3xl sm:text-5xl font-black tracking-tight text-white max-w-4xl mx-auto leading-tight">
+            <h1 className="mwg-fluid-hero break-words text-3xl sm:text-5xl font-black tracking-tight text-white max-w-4xl mx-auto leading-tight">
               Actualités, Communiqués &amp; Mises à Jour UniFlow
             </h1>
 
@@ -136,7 +144,7 @@ export default function ActualitesPage() {
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Rechercher une annonce, un mot-clé (ex: test, emploi du temps, Z-Library)..."
-                  className="w-full rounded-2xl bg-white/95 backdrop-blur-md pl-12 pr-4 py-3.5 text-sm font-medium text-slate-900 placeholder:text-slate-400 outline-none shadow-xl focus:ring-4 focus:ring-cyan-400/30 transition-all"
+                  className="min-h-11 w-full rounded-2xl bg-white dark:bg-slate-900/95 backdrop-blur-md pl-12 pr-4 py-3.5 text-sm font-medium text-slate-900 dark:text-slate-100 placeholder:text-slate-400 outline-none shadow-xl focus:ring-4 focus:ring-cyan-400/30 transition-all"
                 />
               </div>
             </div>
@@ -146,7 +154,7 @@ export default function ActualitesPage() {
         {/* =========================================================================
             BARRE DE FILTRES PAR CANAUX / CATÉGORIES
            ========================================================================= */}
-        <section className="sticky top-16 z-30 bg-white/90 backdrop-blur-md border-b border-slate-200/80 px-6 py-3 shadow-xs">
+        <section className="mwg-defer sticky top-16 z-30 bg-white dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 px-6 py-3 shadow-xs">
           <div className="mx-auto max-w-6xl flex items-center justify-between gap-4 overflow-x-auto no-scrollbar">
             <div className="flex items-center gap-2 shrink-0">
               {CHANNELS.map((ch) => {
@@ -155,10 +163,10 @@ export default function ActualitesPage() {
                   <button
                     key={ch}
                     onClick={() => setSelectedChannel(ch)}
-                    className={`rounded-xl px-4 py-2 text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
+                    className={`mwg-trim min-h-11 rounded-xl px-4 py-2 text-xs font-bold transition-all cursor-pointer break-words ${
                       active
                         ? 'bg-[#1E3A8A] text-white shadow-sm'
-                        : 'bg-slate-100 text-slate-600 hover:bg-slate-200 hover:text-slate-900'
+                        : 'bg-slate-100 text-slate-600 dark:text-slate-300 hover:bg-slate-200 hover:text-slate-900 dark:text-slate-100'
                     }`}
                   >
                     {ch}
@@ -167,7 +175,7 @@ export default function ActualitesPage() {
               })}
             </div>
 
-            <span className="text-xs font-semibold text-slate-500 whitespace-nowrap hidden sm:inline">
+            <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 whitespace-nowrap hidden sm:inline">
               <strong>{filteredNews.length}</strong> publication(s)
             </span>
           </div>
@@ -176,7 +184,7 @@ export default function ActualitesPage() {
         {/* =========================================================================
             LISTE DES ARTICLES ET CARTES D'ACTUALITÉ BENTO
            ========================================================================= */}
-        <main className="mx-auto max-w-6xl px-6 py-10 space-y-8">
+        <main className="mwg-defer mx-auto max-w-6xl px-6 py-10 space-y-8">
           {loading ? (
             <div className="space-y-6">
               {[1, 2, 3].map((i) => (
@@ -187,10 +195,10 @@ export default function ActualitesPage() {
               ))}
             </div>
           ) : filteredNews.length === 0 ? (
-            <div className="rounded-3xl border border-dashed border-slate-300 bg-white p-12 text-center">
+            <div className="rounded-3xl border border-dashed border-slate-300 bg-white dark:bg-[#111A2D] p-12 text-center">
               <Info className="mx-auto h-12 w-12 text-slate-400 mb-3" />
-              <h3 className="text-lg font-bold text-slate-800">Aucune actualité trouvée</h3>
-              <p className="mt-1 text-sm text-slate-500 max-w-md mx-auto">
+              <h3 className="text-lg font-bold text-slate-800 dark:text-slate-100">Aucune actualité trouvée</h3>
+              <p className="mt-1 text-sm text-slate-500 dark:text-slate-400 max-w-md mx-auto">
                 Aucun article ne correspond à votre recherche « {searchQuery} » ou à ce canal.
               </p>
               <button
@@ -210,10 +218,10 @@ export default function ActualitesPage() {
                 return (
                   <article
                     key={item.id}
-                    className={`relative rounded-3xl bg-white border transition-all duration-300 shadow-sm hover:shadow-lg overflow-hidden ${
+                    className={`relative rounded-3xl bg-white dark:bg-[#111A2D] border transition-all duration-300 shadow-sm hover:shadow-lg overflow-hidden ${
                       isFeatured
                         ? 'border-blue-300/80 ring-1 ring-blue-500/10'
-                        : 'border-slate-200'
+                        : 'border-slate-200 dark:border-slate-800'
                     }`}
                   >
                     {/* Ruban pour article épinglé / important */}
@@ -241,14 +249,14 @@ export default function ActualitesPage() {
                               <AlertTriangle className="h-3 w-3" /> Important
                             </span>
                           )}
-                          <span className="flex items-center gap-1 text-xs font-medium text-slate-500">
+                          <span className="flex items-center gap-1 text-xs font-medium text-slate-500 dark:text-slate-400">
                             <Calendar className="h-3.5 w-3.5" /> {formatDate(item.createdAt)}
                           </span>
                         </div>
 
                         <button
                           onClick={() => handleShare(item)}
-                          className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-500 hover:text-[#1E3A8A] p-2 rounded-xl hover:bg-slate-100 transition-colors cursor-pointer"
+                          className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-500 dark:text-slate-400 hover:text-[#1E3A8A] p-2 rounded-xl hover:bg-slate-100 transition-colors cursor-pointer"
                           title="Partager cette actualité"
                         >
                           <Share2 className="h-4 w-4" />
@@ -257,13 +265,13 @@ export default function ActualitesPage() {
                       </div>
 
                       {/* Titre */}
-                      <h2 className="text-xl sm:text-2xl lg:text-3xl font-black text-slate-900 tracking-tight leading-snug">
+                      <h2 className="text-xl sm:text-2xl lg:text-3xl font-black text-slate-900 dark:text-slate-100 tracking-tight leading-snug">
                         {item.title}
                       </h2>
 
                       {/* Auteur */}
                       {item.author && (
-                        <div className="flex items-center gap-2 text-xs font-semibold text-slate-500">
+                        <div className="flex items-center gap-2 text-xs font-semibold text-slate-500 dark:text-slate-400">
                           <div className="w-6 h-6 rounded-full bg-[#1E3A8A] text-white flex items-center justify-center font-bold text-[10px]">
                             KF
                           </div>
@@ -273,7 +281,7 @@ export default function ActualitesPage() {
 
                       {/* Médias 1 : Image avec légende détaillée (si présente) */}
                       {item.imageUrl && (
-                        <figure className="overflow-hidden rounded-2xl border border-slate-200 bg-slate-50">
+                        <figure className="overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950">
                           <img
                             src={item.imageUrl}
                             alt={item.title}
@@ -284,7 +292,7 @@ export default function ActualitesPage() {
                             }}
                           />
                           {item.imageCaption && (
-                            <figcaption className="p-3 text-xs text-slate-600 bg-slate-100/80 border-t border-slate-200 flex items-center gap-2">
+                            <figcaption className="p-3 text-xs text-slate-600 dark:text-slate-300 bg-slate-100/80 border-t border-slate-200 dark:border-slate-800 flex items-center gap-2">
                               <Info className="h-3.5 w-3.5 text-slate-400 shrink-0" />
                               <span className="italic">{item.imageCaption}</span>
                             </figcaption>
@@ -293,14 +301,14 @@ export default function ActualitesPage() {
                       )}
 
                       {/* Corps de texte avec paragraphes bien espacés */}
-                      <div className="prose prose-slate max-w-none text-sm sm:text-base leading-relaxed text-slate-700 whitespace-pre-line font-normal">
+                      <div className="prose prose-slate max-w-none text-sm sm:text-base leading-relaxed text-slate-700 dark:text-slate-200 whitespace-pre-line break-words font-normal">
                         {item.content}
                       </div>
 
                       {/* Médias 2 : Vidéo intégrée (si présente) */}
                       {item.videoUrl && (
-                        <div className="rounded-2xl border border-slate-200 p-4 bg-slate-50 space-y-2">
-                          <div className="flex items-center gap-2 text-xs font-bold text-slate-700 uppercase tracking-wider">
+                        <div className="rounded-2xl border border-slate-200 dark:border-slate-800 p-4 bg-slate-50 dark:bg-slate-950 space-y-2">
+                          <div className="flex items-center gap-2 text-xs font-bold text-slate-700 dark:text-slate-200 uppercase tracking-wider">
                             <Video className="h-4 w-4 text-rose-600" />
                             <span>Vidéo Associée</span>
                           </div>
@@ -338,7 +346,7 @@ export default function ActualitesPage() {
                               <FileText className="h-5 w-5" />
                             </div>
                             <div>
-                              <p className="text-xs font-black text-slate-900">
+                              <p className="text-xs font-black text-slate-900 dark:text-slate-100">
                                 {item.documentName || 'Document Officiel Joint (PDF)'}
                               </p>
                               <p className="text-[11px] text-emerald-800 font-medium">
@@ -375,13 +383,13 @@ export default function ActualitesPage() {
 
                       {/* Étiquettes / Tags */}
                       {item.tags && item.tags.length > 0 && (
-                        <div className="pt-4 border-t border-slate-100 flex flex-wrap items-center gap-1.5">
+                        <div className="pt-4 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center gap-1.5">
                           <Tag className="h-3 w-3 text-slate-400 mr-1" />
                           {item.tags.map((tg) => (
                             <span
                               key={tg}
                               onClick={() => setSearchQuery(tg)}
-                              className="rounded-lg bg-slate-100 hover:bg-slate-200 px-2 py-0.5 text-[11px] font-semibold text-slate-600 transition-colors cursor-pointer"
+                              className="rounded-lg bg-slate-100 hover:bg-slate-200 px-2 py-0.5 text-[11px] font-semibold text-slate-600 dark:text-slate-300 transition-colors cursor-pointer"
                             >
                               #{tg}
                             </span>

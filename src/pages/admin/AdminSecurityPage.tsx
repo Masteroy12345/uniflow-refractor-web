@@ -78,7 +78,7 @@ export default function AdminSecurityPage() {
         <div className="relative z-10 flex flex-wrap items-center justify-between gap-6">
           <div className="flex items-center gap-5">
             <img
-              src="/icons/nav/sentinelle.png"
+              src="/icons/nav/coordination.png"
               alt=""
               className="hidden sm:block h-20 w-20 object-contain drop-shadow-2xl shrink-0"
             />

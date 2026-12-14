@@ -1,15 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 72 72" role="img" aria-labelledby="title">
-  <title id="title">Symbole UniFlow Campus</title>
-  <defs>
-    <linearGradient id="flow" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#0D9488"/>
-      <stop offset="1" stop-color="#14B8A6"/>
-    </linearGradient>
-  </defs>
-  <rect width="72" height="72" rx="18" fill="#F3F4F6"/>
-  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M14 13v23a22 22 0 0 0 44 0V13" stroke="#1E3A8A" stroke-width="9"/>
-    <path d="M27 25v10a9 9 0 0 0 18 0V25" stroke="url(#flow)" stroke-width="7"/>
-    <path d="M31 19h10" stroke="#0D9488" stroke-width="5"/>
-  </g>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-labelledby="title">
+  <title id="title">UniFlow par KERNEL FORGE</title>
+  <rect x="4" y="4" width="120" height="120" rx="28" fill="#1E3A8A" stroke="#0F172A" stroke-width="5"/>
+  <path d="M24 80C38 89 54 91 64 100C74 91 90 89 104 80V92C90 100 76 102 68 110H60C52 102 38 100 24 92V80Z" fill="#0D9488"/>
+  <path d="M26 36C36 42 42 46 42 54V72C42 79 52 84 62 91V100C46 90 26 86 26 70V36Z" fill="#FFFFFF"/>
+  <path d="M102 36C92 42 86 46 86 54V72C86 79 76 84 66 91V100C82 90 102 86 102 70V36Z" fill="#FFFFFF"/>
+  <path d="M64 46L84 55L64 64L44 55L64 46Z" fill="#FFFFFF"/>
+  <path d="M52 62L64 67.5L76 62V70L64 76L52 70V62Z" fill="#FFFFFF"/>
+  <path d="M64 19C65.4 25.4 67.8 27.8 74 29.2C67.8 30.6 65.4 33 64 39.4C62.6 33 60.2 30.6 54 29.2C60.2 27.8 62.6 25.4 64 19Z" fill="#F59E0B"/>
 </svg>

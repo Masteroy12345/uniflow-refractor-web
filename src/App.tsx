@@ -18,7 +18,6 @@ import { LEGAL_DOCUMENTS } from './data/legal'
 import { initTheme } from './utils/theme'
 import { pushNotificationService } from './services/pushNotificationService'
 import FirebaseCampusPage from './pages/FirebaseCampusPage'
-import FirebaseUnavailablePage from './pages/FirebaseUnavailablePage'
 
 // Pages chargées immédiatement (landing, auth)
 import LandingPage from './pages/LandingPage'
@@ -48,6 +47,7 @@ const ClassroomsPage = lazy(() => import('./pages/ClassroomsPage'))
 const PresentationPage = lazy(() => import('./pages/PresentationPage'))
 const AboutPage = lazy(() => import('./pages/AboutPage'))
 const DownloadPage = lazy(() => import('./pages/DownloadPage'))
+const TeamsPage = lazy(() => import('./pages/TeamsPage'))
 // New pages
 const VideoConferencePage = lazy(() => import('./pages/VideoConferencePage'))
 const EnrollmentsPage = lazy(() => import('./pages/EnrollmentsPage'))
@@ -166,19 +166,13 @@ function AccountAwareRoute({ children }: { kind: 'profile' | 'settings' | 'help'
 
 /** Espace connecté : layout + transition de page fluide immédiate, sans rétention de l'ancien écran. */
 function Shell({ children }: { children: ReactNode }) {
-  const location = useLocation()
-  const route = location.pathname
-  const migrated = route === '/app' || route === '/app/accueil-compact' || route === '/app/cours' || route.startsWith('/app/cours/') || [
-    '/app/emploi-du-temps', '/app/inscriptions', '/app/devoirs', '/app/notes', '/app/presences',
-    '/app/gestion-presences', '/app/bibliotheque', '/app/notifications', '/app/salles',
-    '/app/etudiants', '/app/paiements', '/app/bourses', '/app/profil',
-  ].includes(route)
+  const route = useLocation().pathname
   return (
     <AuthenticatedRoute>
       <FirebaseCampusLayout>
         <Suspense fallback={<PageLoader />}>
           <div key={route} className="min-h-full animate-fade-in">
-            {migrated ? children : <FirebaseUnavailablePage />}
+            {children}
           </div>
         </Suspense>
       </FirebaseCampusLayout>
@@ -250,9 +244,10 @@ export default function App() {
               <Route path="/mot-de-passe-oublie" element={<GuestRoute><PublicPage><ForgotPasswordPage /></PublicPage></GuestRoute>} />
               <Route path="/reinitialiser-mot-de-passe" element={<PublicPage><ResetPasswordPage /></PublicPage>} />
               <Route path="/reset-password" element={<PublicPage><ResetPasswordPage /></PublicPage>} />
-              <Route path="/sentinelle" element={<Navigate to="/" replace />} />
+              <Route path="/sentinelle" element={<Navigate to="/presentation" replace />} />
               <Route path="/forum" element={<PublicPage><ForumPage /></PublicPage>} />
-              <Route path="/teams" element={<Navigate to="/" replace />} />
+              <Route path="/teams" element={<PublicPage><TeamsPage /></PublicPage>} />
+              <Route path="/equipe" element={<Navigate to="/teams" replace />} />
               <Route path="/visio" element={<PublicPage><GuestVisioPage /></PublicPage>} />
               <Route path="/visio/:roomId" element={<PublicPage><GuestVisioPage /></PublicPage>} />
               <Route path="/join-visio/:roomId" element={<PublicPage><GuestVisioPage /></PublicPage>} />
@@ -303,13 +298,13 @@ export default function App() {
               <Route path="/app/inscriptions" element={<Shell><FirebaseCampusPage /></Shell>} />
               <Route path="/app/paiements" element={<Shell><FirebaseCampusPage /></Shell>} />
               <Route path="/app/bourses" element={<Shell><FirebaseCampusPage /></Shell>} />
-              <Route path="/app/etudiants" element={<Shell><FirebaseCampusPage /></Shell>} />
+              <Route path="/app/etudiants" element={<Shell><UniversityRoute roles={['admin']}><FirebaseCampusPage /></UniversityRoute></Shell>} />
               <Route path="/app/forum" element={<Shell><ForumPage /></Shell>} />
               <Route path="/app/equipe" element={<Navigate to="/app" replace />} />
               <Route path="/app/sentinelle" element={<Navigate to="/app" replace />} />
               <Route path="/app/evaluations" element={<Shell><TeacherGradingPage /></Shell>} />
               {/* Administration */}
-              <Route path="/admin" element={<Navigate to="/app" replace />}>
+              <Route path="/admin" element={<AdminRoute><AdminLayout /></AdminRoute>}>
                 <Route index element={<AdminDashboardPage />} />
                 <Route path="actualites-notifications" element={<AdminNewsAndNotificationsPage />} />
                 <Route path="actualites" element={<Navigate to="/admin/actualites-notifications" replace />} />

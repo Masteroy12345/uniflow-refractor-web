@@ -3,21 +3,21 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import {
   ArrowClockwise,
   ArrowRight,
-  Bell,
-  BookOpenText,
-  Books,
-  Buildings,
-  CalendarBlank,
   CheckCircle,
-  ClipboardText,
-  CurrencyCircleDollar,
-  GraduationCap,
   MagnifyingGlass,
   PaperPlaneTilt,
-  UsersThree,
   WarningCircle,
+  X,
 } from '@phosphor-icons/react'
 import { useUserRole } from '../utils/userRole'
+import { useAuth } from '../hooks/useAuth'
+import {
+  CAMPUS_UNIVERSITIES,
+  formatLevelOption,
+  getFaculty,
+  getProgram,
+  getUniversity,
+} from '../lib/uy1Catalog'
 import {
   createAssignmentSubmission,
   createCourseEnrollment,
@@ -31,27 +31,27 @@ import {
 type ModuleDef = {
   title: string
   description: string
-  icon: typeof BookOpenText
+  iconSrc: string
   module?: string
   route: string
 }
 
 const definitions: Record<string, ModuleDef> = {
-  dashboard: { title: 'Vue d’ensemble', description: 'Synthèse en temps réel de votre activité académique sur Cloud Firestore.', icon: GraduationCap, route: '/app' },
-  courses: { title: 'Cours & unités d’enseignement', description: 'Catalogue des cours publiés pour votre programme et votre niveau.', icon: BookOpenText, module: 'courses', route: '/app/cours' },
-  schedule: { title: 'Emploi du temps', description: 'Séances de cours et horaires officiels de votre établissement.', icon: CalendarBlank, module: 'schedule', route: '/app/emploi-du-temps' },
-  enrollments: { title: 'Inscriptions pédagogiques', description: 'Suivi de vos demandes et inscriptions aux unités d’enseignement.', icon: ClipboardText, module: 'enrollments', route: '/app/inscriptions' },
-  assignments: { title: 'Devoirs & rendus', description: 'Travaux publiés pour votre cursus et dépôt de vos rendus.', icon: ClipboardText, module: 'assignments', route: '/app/devoirs' },
-  grades: { title: 'Notes & résultats', description: 'Évaluations et résultats académiques validés.', icon: GraduationCap, module: 'grades', route: '/app/notes' },
-  attendance: { title: 'Présences', description: 'Historique d’assiduité et relevés d’émargement.', icon: CalendarBlank, module: 'attendance', route: '/app/presences' },
-  attendance_sessions: { title: 'Séances d’appel', description: 'Registre des séances d’émargement du campus.', icon: CalendarBlank, module: 'attendance_sessions', route: '/app/gestion-presences' },
-  library: { title: 'Bibliothèque académique', description: 'Supports de cours, ouvrages et ressources publiées par le campus.', icon: Books, module: 'library', route: '/app/bibliotheque' },
-  notifications: { title: 'Notifications', description: 'Annonces et alertes institutionnelles adressées à votre compte.', icon: Bell, module: 'notifications', route: '/app/notifications' },
-  classrooms: { title: 'Salles de cours', description: 'Amphithéâtres, salles de TD et capacités du campus.', icon: Buildings, module: 'classrooms', route: '/app/salles' },
-  students: { title: 'Annuaire étudiant', description: 'Annuaire universitaire réservé à l’administration du campus.', icon: UsersThree, module: 'students', route: '/app/etudiants' },
-  tuition: { title: 'Frais de scolarité', description: 'Suivi des paiements et reçus institutionnels.', icon: CurrencyCircleDollar, module: 'tuition', route: '/app/paiements' },
-  scholarships: { title: 'Bourses', description: 'Dispositifs d’aide et bourses publiés par l’établissement.', icon: CurrencyCircleDollar, module: 'scholarships', route: '/app/bourses' },
-  profile: { title: 'Mon profil campus', description: 'Identité universitaire et coordonnées synchronisées dans users/{uid}.', icon: UsersThree, route: '/app/profil' },
+  dashboard: { title: 'Vue d’ensemble', description: 'Synthèse en temps réel de votre activité académique sur Cloud Firestore.', iconSrc: '/icons/nav/dashboard.png', route: '/app' },
+  courses: { title: 'Cours & unités d’enseignement', description: 'Catalogue des cours publiés pour votre programme et votre niveau.', iconSrc: '/icons/nav/courses.png', module: 'courses', route: '/app/cours' },
+  schedule: { title: 'Emploi du temps', description: 'Séances de cours et horaires officiels de votre établissement.', iconSrc: '/icons/nav/schedule.png', module: 'schedule', route: '/app/emploi-du-temps' },
+  enrollments: { title: 'Inscriptions pédagogiques', description: 'Suivi de vos demandes et inscriptions aux unités d’enseignement.', iconSrc: '/icons/nav/inscriptions.png', module: 'enrollments', route: '/app/inscriptions' },
+  assignments: { title: 'Devoirs & rendus', description: 'Travaux publiés pour votre cursus et dépôt de vos rendus.', iconSrc: '/icons/nav/assignments.png', module: 'assignments', route: '/app/devoirs' },
+  grades: { title: 'Notes & résultats', description: 'Évaluations et résultats académiques validés.', iconSrc: '/icons/nav/grades.png', module: 'grades', route: '/app/notes' },
+  attendance: { title: 'Présences', description: 'Historique d’assiduité et relevés d’émargement.', iconSrc: '/icons/nav/attendance.png', module: 'attendance', route: '/app/presences' },
+  attendance_sessions: { title: 'Séances d’appel', description: 'Registre des séances d’émargement du campus.', iconSrc: '/icons/nav/coordination.png', module: 'attendance_sessions', route: '/app/gestion-presences' },
+  library: { title: 'Bibliothèque académique', description: 'Supports de cours, ouvrages et ressources publiées par le campus.', iconSrc: '/icons/nav/library.png', module: 'library', route: '/app/bibliotheque' },
+  notifications: { title: 'Notifications', description: 'Annonces et alertes institutionnelles adressées à votre compte.', iconSrc: '/icons/nav/notifications.png', module: 'notifications', route: '/app/notifications' },
+  classrooms: { title: 'Salles de cours', description: 'Amphithéâtres, salles de TD et capacités du campus.', iconSrc: '/icons/nav/rooms.png', module: 'classrooms', route: '/app/salles' },
+  students: { title: 'Annuaire étudiant', description: 'Annuaire universitaire réservé à l’administration du campus.', iconSrc: '/icons/nav/students.png', module: 'students', route: '/app/etudiants' },
+  tuition: { title: 'Frais de scolarité', description: 'Suivi des paiements et reçus institutionnels.', iconSrc: '/icons/nav/paiements.png', module: 'tuition', route: '/app/paiements' },
+  scholarships: { title: 'Bourses', description: 'Dispositifs d’aide et bourses publiés par l’établissement.', iconSrc: '/icons/nav/bourses.png', module: 'scholarships', route: '/app/bourses' },
+  profile: { title: 'Mon profil campus', description: 'Identité universitaire et coordonnées synchronisées dans users/{uid}.', iconSrc: '/icons/nav/settings.png', route: '/app/profil' },
 }
 
 const aliases: Record<string, string> = {
@@ -122,24 +122,33 @@ function cleanFields(row: CampusRow) {
 function statusPillClass(status: string): string {
   const s = status.toLowerCase()
   if (['active', 'approved', 'paid', 'present', 'published', 'validated'].includes(s)) {
-    return 'bg-teal-50 text-teal-700 ring-1 ring-teal-200/80'
+    return 'bg-teal-50 text-teal-700 ring-1 ring-teal-200/80 dark:bg-teal-950/60 dark:text-teal-300 dark:ring-teal-800/80'
   }
   if (['pending', 'late', 'submitted', 'draft'].includes(s)) {
-    return 'bg-amber-50 text-amber-700 ring-1 ring-amber-200/80'
+    return 'bg-amber-50 text-amber-700 ring-1 ring-amber-200/80 dark:bg-amber-950/60 dark:text-amber-300 dark:ring-amber-800/80'
   }
   if (['suspended', 'rejected', 'absent', 'overdue'].includes(s)) {
-    return 'bg-red-50 text-red-700 ring-1 ring-red-200/80'
+    return 'bg-red-50 text-red-700 ring-1 ring-red-200/80 dark:bg-red-950/60 dark:text-red-300 dark:ring-red-800/80'
   }
-  return 'bg-slate-100 text-slate-600'
+  return 'bg-slate-100 text-slate-600 ring-1 ring-slate-200/80 dark:bg-slate-800 dark:text-slate-300 dark:ring-slate-700'
 }
 
 export default function FirebaseCampusPage() {
   const { pathname } = useLocation()
   const navigate = useNavigate()
   const { authUser } = useUserRole()
+  const { completeProfile, loading: authBusy } = useAuth()
+  const [onboardFirstName, setOnboardFirstName] = useState('')
+  const [onboardLastName, setOnboardLastName] = useState('')
+  const [onboardUniversity, setOnboardUniversity] = useState(CAMPUS_UNIVERSITIES[0].id)
+  const [onboardFaculty, setOnboardFaculty] = useState(CAMPUS_UNIVERSITIES[0].faculties[0].id)
+  const [onboardProgram, setOnboardProgram] = useState(CAMPUS_UNIVERSITIES[0].faculties[0].programs[0].id)
+  const [onboardLevel, setOnboardLevel] = useState(CAMPUS_UNIVERSITIES[0].faculties[0].programs[0].levels[0])
+  const [onboardStudentNumber, setOnboardStudentNumber] = useState('')
+  const [onboardPhone, setOnboardPhone] = useState('')
+  const [onboardError, setOnboardError] = useState('')
   const moduleKey = aliases[pathname] || (pathname.startsWith('/app/cours/') ? 'courses' : 'dashboard')
   const definition = definitions[moduleKey] || definitions.dashboard
-  const Icon = definition.icon
 
   const [rows, setRows] = useState<CampusRow[]>([])
   const [dashboard, setDashboard] = useState<Record<string, CampusRow[]> | null>(null)
@@ -162,6 +171,8 @@ export default function FirebaseCampusPage() {
       setEditFirstName(profile.firstName)
       setEditLastName(profile.lastName)
       setEditPhone(profile.phone || '')
+      setOnboardFirstName((prev) => prev || profile.firstName)
+      setOnboardLastName((prev) => prev || profile.lastName)
     }
   }, [profile])
 
@@ -202,16 +213,176 @@ export default function FirebaseCampusPage() {
 
   if (!authUser) {
     return (
-      <div className="mx-auto max-w-lg rounded-2xl border border-red-200 bg-white p-8 text-center">
+      <div className="mx-auto max-w-lg rounded-3xl border border-red-200 bg-white shadow-sm dark:border-red-900/50 dark:bg-[#131C31] p-8 text-center">
         <h1 className="text-lg font-semibold text-slate-900">Session indisponible</h1>
         <p className="mt-2 text-sm text-slate-500">Reconnectez-vous avec Firebase Authentication pour accéder à votre espace campus.</p>
       </div>
     )
   }
 
-  if (authUser.status === 'profile-missing' || authUser.status === 'profile-error') {
+  if (authUser.status === 'profile-missing') {
+    const handleCompleteGoogleProfile = async (event: FormEvent) => {
+      event.preventDefault()
+      setOnboardError('')
+      if (
+        [onboardFirstName, onboardLastName, onboardUniversity, onboardFaculty, onboardProgram, onboardLevel, onboardStudentNumber].some(
+          (value) => !value.trim(),
+        )
+      ) {
+        setOnboardError('Complétez tous les champs institutionnels et votre matricule étudiant.')
+        return
+      }
+      try {
+        await completeProfile({
+          firstName: onboardFirstName.trim(),
+          lastName: onboardLastName.trim(),
+          universityId: onboardUniversity.trim(),
+          facultyId: onboardFaculty.trim(),
+          programId: onboardProgram.trim(),
+          level: onboardLevel.trim(),
+          studentNumber: onboardStudentNumber.trim(),
+          phone: onboardPhone.trim(),
+        })
+      } catch (err) {
+        setOnboardError(err instanceof Error ? err.message : 'Enregistrement du profil campus impossible.')
+      }
+    }
+
     return (
-      <section className="mx-auto max-w-2xl rounded-2xl border border-amber-200 bg-white p-8">
+      <section className="mx-auto max-w-2xl rounded-3xl border border-slate-200 bg-white p-6 shadow-sm dark:border-[#23314D] dark:bg-[#131C31] sm:p-8">
+        <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center">
+          <img src="/mascot/uni_wave.webp" alt="Uni" className="h-20 w-20 shrink-0 object-contain" />
+          <div>
+            <h1 className="break-words text-xl font-bold tracking-tight text-slate-900 dark:text-slate-100 sm:text-2xl">
+              Finalisez votre profil campus
+            </h1>
+            <p className="mt-1 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
+              Vous êtes connecté avec <strong className="font-semibold text-slate-900 dark:text-slate-100">{authUser.email}</strong>. Renseignez vos informations universitaires pour créer votre profil étudiant (statut <code className="rounded bg-slate-100 px-1.5 py-0.5 text-xs dark:bg-slate-800">pending</code>).
+            </p>
+          </div>
+        </div>
+
+        {onboardError && (
+          <div role="alert" className="mt-5 flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-900 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-200">
+            <WarningCircle size={18} weight="fill" className="mt-0.5 shrink-0 text-red-600" />
+            <span>{onboardError}</span>
+          </div>
+        )}
+
+        <form onSubmit={handleCompleteGoogleProfile} className="mt-6 space-y-4">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label htmlFor="g-first" className="block text-xs font-semibold text-slate-700 dark:text-slate-300">Prénom</label>
+              <input id="g-first" required value={onboardFirstName} onChange={(e) => setOnboardFirstName(e.target.value)} className="mt-1 min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#1E3A8A] focus:outline-none dark:border-[#23314D] dark:bg-[#0B1120] dark:text-slate-100" />
+            </div>
+            <div>
+              <label htmlFor="g-last" className="block text-xs font-semibold text-slate-700 dark:text-slate-300">Nom</label>
+              <input id="g-last" required value={onboardLastName} onChange={(e) => setOnboardLastName(e.target.value)} className="mt-1 min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#1E3A8A] focus:outline-none dark:border-[#23314D] dark:bg-[#0B1120] dark:text-slate-100" />
+            </div>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label htmlFor="g-univ" className="block text-xs font-semibold text-slate-700 dark:text-slate-300">Université</label>
+              <select
+                id="g-univ"
+                value={onboardUniversity}
+                onChange={(e) => {
+                  const u = getUniversity(e.target.value)
+                  const f = u.faculties[0]
+                  const p = f.programs[0]
+                  setOnboardUniversity(u.id)
+                  setOnboardFaculty(f.id)
+                  setOnboardProgram(p.id)
+                  setOnboardLevel(p.levels[0])
+                }}
+                className="mt-1 min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#1E3A8A] focus:outline-none dark:border-[#23314D] dark:bg-[#0B1120] dark:text-slate-100"
+              >
+                {CAMPUS_UNIVERSITIES.map((u) => (
+                  <option key={u.id} value={u.id}>{u.name}</option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label htmlFor="g-faculty" className="block text-xs font-semibold text-slate-700 dark:text-slate-300">Faculté / École</label>
+              <select
+                id="g-faculty"
+                value={onboardFaculty}
+                onChange={(e) => {
+                  const f = getFaculty(onboardUniversity, e.target.value)
+                  const p = f.programs[0]
+                  setOnboardFaculty(f.id)
+                  setOnboardProgram(p.id)
+                  setOnboardLevel(p.levels[0])
+                }}
+                className="mt-1 min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#1E3A8A] focus:outline-none dark:border-[#23314D] dark:bg-[#0B1120] dark:text-slate-100"
+              >
+                {getUniversity(onboardUniversity).faculties.map((f) => (
+                  <option key={f.id} value={f.id}>{f.name}</option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label htmlFor="g-program" className="block text-xs font-semibold text-slate-700 dark:text-slate-300">Filière / Programme</label>
+              <select
+                id="g-program"
+                value={onboardProgram}
+                onChange={(e) => {
+                  const p = getProgram(onboardUniversity, onboardFaculty, e.target.value)
+                  setOnboardProgram(p.id)
+                  setOnboardLevel(p.levels[0])
+                }}
+                className="mt-1 min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#1E3A8A] focus:outline-none dark:border-[#23314D] dark:bg-[#0B1120] dark:text-slate-100"
+              >
+                {getFaculty(onboardUniversity, onboardFaculty).programs.map((p) => (
+                  <option key={p.id} value={p.id}>{p.name}</option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label htmlFor="g-level" className="block text-xs font-semibold text-slate-700 dark:text-slate-300">Niveau</label>
+              <select
+                id="g-level"
+                value={onboardLevel}
+                onChange={(e) => setOnboardLevel(e.target.value)}
+                className="mt-1 min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#1E3A8A] focus:outline-none dark:border-[#23314D] dark:bg-[#0B1120] dark:text-slate-100"
+              >
+                {getProgram(onboardUniversity, onboardFaculty, onboardProgram).levels.map((lv) => (
+                  <option key={lv} value={lv}>{formatLevelOption(lv)}</option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label htmlFor="g-matricule" className="block text-xs font-semibold text-slate-700 dark:text-slate-300">Matricule officiel</label>
+              <input id="g-matricule" required placeholder="Matricule étudiant" value={onboardStudentNumber} onChange={(e) => setOnboardStudentNumber(e.target.value.trimStart())} className="mt-1 min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 font-mono text-sm text-slate-900 focus:border-[#1E3A8A] focus:outline-none dark:border-[#23314D] dark:bg-[#0B1120] dark:text-slate-100" />
+            </div>
+            <div>
+              <label htmlFor="g-phone" className="block text-xs font-semibold text-slate-700 dark:text-slate-300">Téléphone (optionnel)</label>
+              <input id="g-phone" placeholder="+237 6XX XXX XXX" value={onboardPhone} onChange={(e) => setOnboardPhone(e.target.value)} className="mt-1 min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#1E3A8A] focus:outline-none dark:border-[#23314D] dark:bg-[#0B1120] dark:text-slate-100" />
+            </div>
+          </div>
+
+          <button
+            type="submit"
+            disabled={authBusy}
+            className="mwg-trim min-h-11 w-full cursor-pointer rounded-xl bg-[#0D9488] px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#0a7167] disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {authBusy ? 'Enregistrement du profil…' : 'Enregistrer mon profil étudiant'}
+          </button>
+        </form>
+      </section>
+    )
+  }
+
+  if (authUser.status === 'profile-error') {
+    return (
+      <section className="mx-auto max-w-2xl rounded-3xl border border-amber-200 bg-white shadow-sm dark:border-amber-900/50 dark:bg-[#131C31] p-8">
         <div className="flex gap-4">
           <WarningCircle size={28} className="shrink-0 text-amber-500" />
           <div>
@@ -230,7 +401,7 @@ export default function FirebaseCampusPage() {
 
   if (authUser.status === 'suspended') {
     return (
-      <section className="mx-auto max-w-xl rounded-2xl border border-red-200 bg-white p-8">
+      <section className="mx-auto max-w-xl rounded-3xl border border-red-200 bg-white shadow-sm dark:border-red-900/50 dark:bg-[#131C31] p-8">
         <h1 className="text-lg font-semibold text-red-700">Accès suspendu</h1>
         <p className="mt-2 text-sm text-slate-600">Votre compte universitaire est actuellement suspendu. Contactez la scolarité ou l’administration de votre établissement.</p>
       </section>
@@ -239,7 +410,7 @@ export default function FirebaseCampusPage() {
 
   if (authUser.status === 'pending') {
     return (
-      <section className="mx-auto max-w-2xl rounded-2xl border border-slate-200 bg-white p-8">
+      <section className="mx-auto max-w-2xl rounded-3xl border border-slate-200 bg-white shadow-sm dark:border-[#23314D] dark:bg-[#131C31] p-8">
         <div className="flex flex-col items-start gap-6 sm:flex-row sm:items-center">
           <img src="/mascot/uni_wave.webp" alt="Uni" className="h-24 w-24 shrink-0 object-contain" />
           <div>
@@ -252,7 +423,7 @@ export default function FirebaseCampusPage() {
             </p>
           </div>
         </div>
-        <div className="mt-6 grid gap-3 rounded-xl border border-slate-100 bg-slate-50/70 p-4 text-sm sm:grid-cols-2">
+        <div className="mt-6 grid gap-3 rounded-2xl border border-slate-100 bg-slate-50/70 p-4 text-sm dark:border-[#23314D] dark:bg-[#0B1120]/70 sm:grid-cols-2">
           <div><span className="text-xs text-slate-400">Université</span><p className="font-semibold text-slate-800">{authUser.university || '—'}</p></div>
           <div><span className="text-xs text-slate-400">Faculté</span><p className="font-semibold text-slate-800">{authUser.faculty || '—'}</p></div>
           <div><span className="text-xs text-slate-400">Programme</span><p className="font-semibold text-slate-800">{authUser.program || '—'}</p></div>
@@ -308,28 +479,40 @@ export default function FirebaseCampusPage() {
     }
   }
 
-  const dashboardMetrics: Array<{ label: string; count: number; to: string; accent: string }> = [
-    { label: 'Cours & UE', count: dashboard?.courses?.length ?? 0, to: '/app/cours', accent: 'text-[#1E3A8A]' },
-    { label: 'Séances', count: dashboard?.schedule?.length ?? 0, to: '/app/emploi-du-temps', accent: 'text-[#0D9488]' },
-    { label: 'Devoirs', count: dashboard?.assignments?.length ?? 0, to: '/app/devoirs', accent: 'text-[#1E3A8A]' },
-    { label: 'Notes', count: dashboard?.grades?.length ?? 0, to: '/app/notes', accent: 'text-[#0D9488]' },
-    { label: 'Présences', count: dashboard?.attendance?.length ?? 0, to: '/app/presences', accent: 'text-slate-900' },
-    { label: 'Inscriptions', count: dashboard?.enrollments?.length ?? 0, to: '/app/inscriptions', accent: 'text-slate-900' },
-    { label: 'Notifications', count: dashboard?.notifications?.length ?? 0, to: '/app/notifications', accent: 'text-amber-600' },
-    { label: 'Bourses publiées', count: dashboard?.scholarships?.length ?? 0, to: '/app/bourses', accent: 'text-[#0D9488]' },
+  const dashboardMetrics: Array<{ label: string; count: number; to: string; accent: string; iconSrc: string }> = [
+    { label: 'Cours & UE', count: dashboard?.courses?.length ?? 0, to: '/app/cours', accent: 'text-[#1E3A8A]', iconSrc: '/icons/nav/courses.png' },
+    { label: 'Séances', count: dashboard?.schedule?.length ?? 0, to: '/app/emploi-du-temps', accent: 'text-[#0D9488]', iconSrc: '/icons/nav/schedule.png' },
+    { label: 'Devoirs', count: dashboard?.assignments?.length ?? 0, to: '/app/devoirs', accent: 'text-[#1E3A8A]', iconSrc: '/icons/nav/assignments.png' },
+    { label: 'Notes', count: dashboard?.grades?.length ?? 0, to: '/app/notes', accent: 'text-[#0D9488]', iconSrc: '/icons/nav/grades.png' },
+    { label: 'Présences', count: dashboard?.attendance?.length ?? 0, to: '/app/presences', accent: 'text-slate-900', iconSrc: '/icons/nav/attendance.png' },
+    { label: 'Inscriptions', count: dashboard?.enrollments?.length ?? 0, to: '/app/inscriptions', accent: 'text-slate-900', iconSrc: '/icons/nav/inscriptions.png' },
+    { label: 'Notifications', count: dashboard?.notifications?.length ?? 0, to: '/app/notifications', accent: 'text-amber-600', iconSrc: '/icons/nav/notifications.png' },
+    { label: 'Bourses publiées', count: dashboard?.scholarships?.length ?? 0, to: '/app/bourses', accent: 'text-[#0D9488]', iconSrc: '/icons/nav/bourses.png' },
   ]
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       {/* Page header */}
       <header className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-3.5">
-          <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#1E3A8A]/8 text-[#1E3A8A]">
-            <Icon size={22} weight="duotone" />
-          </span>
-          <div>
-            <h1 className="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">{definition.title}</h1>
-            <p className="mt-0.5 text-sm text-slate-500">{definition.description}</p>
+        <div className="flex min-w-0 items-center gap-4">
+          <img
+            src={definition.iconSrc}
+            alt=""
+            aria-hidden="true"
+            className="h-12 w-12 shrink-0 object-contain drop-shadow-sm"
+          />
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <h1 className="break-words text-xl font-bold tracking-tight text-slate-900 dark:text-slate-100 sm:text-2xl">
+                {definition.title}
+              </h1>
+              {moduleKey !== 'dashboard' && moduleKey !== 'profile' && !loading && !error && (
+                <span className="mwg-trim rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-semibold tabular-nums text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                  {search ? `${filteredRows.length} / ${rows.length}` : `${rows.length}`}
+                </span>
+              )}
+            </div>
+            <p className="mt-1 break-words text-sm leading-relaxed text-slate-600 dark:text-slate-400">{definition.description}</p>
           </div>
         </div>
 
@@ -342,15 +525,26 @@ export default function FirebaseCampusPage() {
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Filtrer…"
-                className="w-44 rounded-lg border border-slate-200 bg-white py-2 pl-8 pr-3 text-xs text-slate-800 placeholder:text-slate-400 focus:border-[#1E3A8A] focus:outline-none sm:w-56"
+                aria-label={`Filtrer ${definition.title.toLowerCase()}`}
+                className="min-h-11 w-44 rounded-xl border border-slate-200 bg-white py-2 pl-8 pr-8 text-xs text-slate-900 placeholder:text-slate-400 focus:border-[#1E3A8A] focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/15 dark:border-[#23314D] dark:bg-[#131C31] dark:text-slate-100 dark:focus:border-blue-400 sm:w-56"
               />
+              {search && (
+                <button
+                  type="button"
+                  onClick={() => setSearch('')}
+                  aria-label="Effacer le filtre"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 cursor-pointer rounded p-0.5 text-slate-400 transition-colors hover:text-slate-700 dark:hover:text-slate-200"
+                >
+                  <X size={14} />
+                </button>
+              )}
             </div>
           )}
           <button
             type="button"
             onClick={() => void refresh()}
             disabled={loading}
-            className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-50"
+            className="mwg-trim inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] disabled:cursor-not-allowed disabled:opacity-50 dark:border-[#23314D] dark:bg-[#131C31] dark:text-slate-200 dark:hover:bg-slate-800"
           >
             <ArrowClockwise className={loading ? 'animate-spin' : ''} size={15} />
             Actualiser
@@ -360,31 +554,32 @@ export default function FirebaseCampusPage() {
 
       {/* Alerts */}
       {notice && (
-        <div role="status" className="flex items-center gap-2.5 rounded-xl border border-teal-200 bg-teal-50/80 px-4 py-3 text-sm text-teal-900">
+        <div role="status" className="flex items-center gap-2.5 rounded-2xl border border-teal-200 bg-teal-50/80 px-4 py-3 text-sm text-teal-900 dark:border-teal-900/60 dark:bg-teal-950/40 dark:text-teal-200">
           <CheckCircle size={18} weight="fill" className="shrink-0 text-teal-600" />
           <span>{notice}</span>
         </div>
       )}
       {error && (
-        <div role="alert" className="flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50/80 px-4 py-3.5 text-sm text-red-900">
+        <div role="alert" className="flex items-start gap-2.5 rounded-2xl border border-red-200 bg-red-50/80 px-4 py-3.5 text-sm text-red-900 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-200">
           <WarningCircle size={18} weight="fill" className="mt-0.5 shrink-0 text-red-600" />
           <div>
             <p className="font-semibold">La requête Firestore a échoué</p>
-            <p className="mt-0.5 text-xs text-red-800">{error}</p>
+            <p className="mt-0.5 break-words text-xs leading-relaxed text-red-800 dark:text-red-300">{error}</p>
           </div>
         </div>
       )}
 
       {/* Dashboard */}
       {moduleKey === 'dashboard' && !error && (
-        <div className="space-y-6">
+        <div className="space-y-8">
           {/* Calm welcome card */}
-          <section className="flex items-center justify-between gap-6 rounded-2xl border border-slate-200/80 bg-white p-6">
+          <section className="flex items-center justify-between gap-6 rounded-3xl border border-slate-200/80 bg-white p-6 shadow-sm dark:border-[#23314D] dark:bg-[#131C31]">
             <div className="space-y-1.5">
-              <p className="text-xs font-semibold uppercase tracking-wider text-[#0D9488]">Espace campus synchronisé</p>
-              <h2 className="text-xl font-bold text-slate-900">Bonjour, {profile?.firstName || profile?.displayName}</h2>
-              <p className="max-w-xl text-sm text-slate-500">
-                Accédez à vos cours, séances, devoirs, notes et services universitaires directement depuis Cloud Firestore.
+              <h2 className="text-xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
+                Bonjour, {profile?.firstName || profile?.displayName}
+              </h2>
+              <p className="max-w-xl text-sm leading-relaxed text-slate-600 dark:text-slate-400">
+                Accédez à vos cours, séances, devoirs, notes et services universitaires synchronisés en temps réel sur Cloud Firestore.
               </p>
             </div>
             <img src="/mascot/uni_wave.webp" alt="Uni" className="hidden h-24 w-24 shrink-0 object-contain sm:block" />
@@ -397,30 +592,37 @@ export default function FirebaseCampusPage() {
                 key={metric.label}
                 type="button"
                 onClick={() => navigate(metric.to)}
-                className="group flex flex-col justify-between rounded-2xl border border-slate-200/80 bg-white p-5 text-left transition-all hover:border-[#1E3A8A]/30 hover:shadow-sm"
+                className="mwg-trim group flex min-h-11 cursor-pointer flex-col justify-between rounded-3xl border border-slate-200/80 bg-white p-5 text-left shadow-sm transition-colors hover:border-[#1E3A8A]/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] dark:border-[#23314D] dark:bg-[#131C31] dark:hover:border-blue-400/50"
               >
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-medium text-slate-500">{metric.label}</span>
-                  <ArrowRight size={14} className="text-slate-300 transition-transform group-hover:translate-x-0.5 group-hover:text-[#1E3A8A]" />
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2.5">
+                    <img src={metric.iconSrc} alt="" aria-hidden="true" className="h-9 w-9 shrink-0 object-contain transition-transform duration-150 group-hover:scale-105" />
+                    <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">{metric.label}</span>
+                  </div>
+                  <ArrowRight size={14} className="text-slate-300 transition-transform group-hover:translate-x-0.5 group-hover:text-[#1E3A8A] dark:text-slate-600 dark:group-hover:text-blue-400" />
                 </div>
-                <p className={`mt-3 text-3xl font-bold tracking-tight ${metric.accent}`}>
-                  {loading ? '…' : metric.count}
-                </p>
+                {loading ? (
+                  <div className="mt-3 h-9 w-16 animate-pulse rounded-lg bg-slate-100 dark:bg-slate-800" />
+                ) : (
+                  <p className={`mt-3 text-3xl font-bold tracking-tight tabular-nums ${metric.accent} dark:text-slate-100`}>
+                    {metric.count}
+                  </p>
+                )}
               </button>
             ))}
           </section>
 
           {/* Recent schedule & notifications */}
           <div className="grid gap-6 lg:grid-cols-2">
-            <section className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white">
-              <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
-                <h2 className="text-sm font-semibold text-slate-900">Prochaines séances</h2>
-                <button type="button" onClick={() => navigate('/app/emploi-du-temps')} className="text-xs font-medium text-[#1E3A8A] hover:underline">
+            <section className="overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-sm dark:border-[#23314D] dark:bg-[#131C31]">
+              <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4 dark:border-[#23314D]">
+                <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">Prochaines séances</h2>
+                <button type="button" onClick={() => navigate('/app/emploi-du-temps')} className="mwg-trim inline-flex min-h-11 cursor-pointer items-center rounded-lg px-2 text-xs font-semibold text-[#1E3A8A] hover:bg-blue-50 hover:underline dark:text-blue-400 dark:hover:bg-blue-950/40">
                   Tout voir
                 </button>
               </div>
               {loading ? (
-                <p className="p-6 text-sm text-slate-400">Chargement…</p>
+                <RowsSkeleton count={3} />
               ) : dashboard?.schedule?.length ? (
                 <Rows rows={dashboard.schedule.slice(0, 4)} />
               ) : (
@@ -428,15 +630,15 @@ export default function FirebaseCampusPage() {
               )}
             </section>
 
-            <section className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white">
-              <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
-                <h2 className="text-sm font-semibold text-slate-900">Dernières notifications</h2>
-                <button type="button" onClick={() => navigate('/app/notifications')} className="text-xs font-medium text-[#1E3A8A] hover:underline">
+            <section className="overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-sm dark:border-[#23314D] dark:bg-[#131C31]">
+              <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4 dark:border-[#23314D]">
+                <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">Dernières notifications</h2>
+                <button type="button" onClick={() => navigate('/app/notifications')} className="mwg-trim inline-flex min-h-11 cursor-pointer items-center rounded-lg px-2 text-xs font-semibold text-[#1E3A8A] hover:bg-blue-50 hover:underline dark:text-blue-400 dark:hover:bg-blue-950/40">
                   Tout voir
                 </button>
               </div>
               {loading ? (
-                <p className="p-6 text-sm text-slate-400">Chargement…</p>
+                <RowsSkeleton count={3} />
               ) : dashboard?.notifications?.length ? (
                 <Rows rows={dashboard.notifications.slice(0, 4)} />
               ) : (
@@ -450,8 +652,8 @@ export default function FirebaseCampusPage() {
       {/* Profile */}
       {moduleKey === 'profile' && profile && (
         <div className="grid gap-6 lg:grid-cols-3">
-          <section className="rounded-2xl border border-slate-200/80 bg-white p-6 lg:col-span-2">
-            <h2 className="text-sm font-semibold text-slate-900">Identité institutionnelle</h2>
+          <section className="rounded-3xl border border-slate-200/80 bg-white p-6 shadow-sm dark:border-[#23314D] dark:bg-[#131C31] lg:col-span-2">
+            <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">Identité institutionnelle</h2>
             <dl className="mt-4 grid gap-4 sm:grid-cols-2">
               {Object.entries({
                 'Nom complet': profile.displayName,
@@ -464,44 +666,44 @@ export default function FirebaseCampusPage() {
                 Niveau: profile.level,
                 Matricule: profile.studentNumber,
               }).map(([label, value]) => (
-                <div key={label} className="rounded-xl bg-slate-50/70 px-4 py-3">
+                <div key={label} className="min-w-0 rounded-xl bg-slate-50/70 px-4 py-3 dark:bg-[#0B1120]/70">
                   <dt className="text-[11px] font-medium text-slate-400">{label}</dt>
-                  <dd className="mt-0.5 text-sm font-semibold text-slate-800">{value || '—'}</dd>
+                  <dd className="mt-0.5 min-w-0 break-words text-sm font-semibold leading-relaxed text-slate-800 dark:text-slate-200">{value || '—'}</dd>
                 </div>
               ))}
             </dl>
           </section>
 
-          <form onSubmit={onSaveProfile} className="space-y-4 rounded-2xl border border-slate-200/80 bg-white p-6">
-            <h2 className="text-sm font-semibold text-slate-900">Mettre à jour mes coordonnées</h2>
+          <form onSubmit={onSaveProfile} className="space-y-4 rounded-3xl border border-slate-200/80 bg-white p-6 shadow-sm dark:border-[#23314D] dark:bg-[#131C31]">
+            <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">Mettre à jour mes coordonnées</h2>
             <div>
-              <label className="block text-xs font-medium text-slate-600">Prénom</label>
+              <label className="block text-xs font-medium text-slate-600 dark:text-slate-300">Prénom</label>
               <input
                 value={editFirstName}
                 onChange={(e) => setEditFirstName(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:border-[#1E3A8A] focus:outline-none"
+                className="mt-1 min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#1E3A8A] focus:outline-none dark:border-[#23314D] dark:bg-[#0B1120] dark:text-slate-100"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-600">Nom</label>
+              <label className="block text-xs font-medium text-slate-600 dark:text-slate-300">Nom</label>
               <input
                 value={editLastName}
                 onChange={(e) => setEditLastName(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:border-[#1E3A8A] focus:outline-none"
+                className="mt-1 min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#1E3A8A] focus:outline-none dark:border-[#23314D] dark:bg-[#0B1120] dark:text-slate-100"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-600">Téléphone</label>
+              <label className="block text-xs font-medium text-slate-600 dark:text-slate-300">Téléphone</label>
               <input
                 value={editPhone}
                 onChange={(e) => setEditPhone(e.target.value)}
                 placeholder="+237 6XX XXX XXX"
-                className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:border-[#1E3A8A] focus:outline-none"
+                className="mt-1 min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#1E3A8A] focus:outline-none dark:border-[#23314D] dark:bg-[#0B1120] dark:text-slate-100"
               />
             </div>
             <button
               type="submit"
-              className="w-full rounded-lg bg-[#1E3A8A] px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#172e6e]"
+              className="mwg-trim min-h-11 w-full rounded-xl bg-[#1E3A8A] px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#172e6e]"
             >
               Enregistrer dans Firestore
             </button>
@@ -513,12 +715,12 @@ export default function FirebaseCampusPage() {
       {moduleKey !== 'dashboard' && moduleKey !== 'profile' && (
         <div className="space-y-4">
           {submittingFor && (
-            <form onSubmit={onSubmitAssignment} className="space-y-3 rounded-2xl border border-[#1E3A8A]/20 bg-white p-5">
+            <form onSubmit={onSubmitAssignment} className="space-y-3 rounded-3xl border border-[#1E3A8A]/20 bg-white p-5 shadow-sm dark:border-blue-900/60 dark:bg-[#131C31]">
               <div className="flex items-center justify-between">
                 <h2 className="text-sm font-semibold text-slate-900">
                   Soumettre un rendu : {String(submittingFor.title || submittingFor.name || submittingFor.id)}
                 </h2>
-                <button type="button" onClick={() => setSubmittingFor(null)} className="text-xs text-slate-400 hover:text-slate-600">
+                <button type="button" onClick={() => setSubmittingFor(null)} className="mwg-trim min-h-11 rounded-lg px-2 text-xs text-slate-500 hover:bg-slate-100 hover:text-slate-700 dark:text-slate-400 dark:hover:bg-slate-800">
                   Annuler
                 </button>
               </div>
@@ -527,18 +729,18 @@ export default function FirebaseCampusPage() {
                 value={submissionText}
                 onChange={(e) => setSubmissionText(e.target.value)}
                 placeholder="Commentaire ou réponse texte…"
-                className="w-full rounded-lg border border-slate-200 p-3 text-sm focus:border-[#1E3A8A] focus:outline-none"
+                className="min-h-24 w-full rounded-xl border border-slate-200 bg-white p-3 text-sm text-slate-900 focus:border-[#1E3A8A] focus:outline-none dark:border-[#23314D] dark:bg-[#0B1120] dark:text-slate-100"
               />
               <input
                 type="url"
                 value={submissionUrl}
                 onChange={(e) => setSubmissionUrl(e.target.value)}
                 placeholder="Lien vers le document (optionnel, ex: https://…)"
-                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:border-[#1E3A8A] focus:outline-none"
+                className="min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#1E3A8A] focus:outline-none dark:border-[#23314D] dark:bg-[#0B1120] dark:text-slate-100"
               />
               <button
                 type="submit"
-                className="inline-flex items-center gap-2 rounded-lg bg-[#0D9488] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0b7e74]"
+                className="mwg-trim inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#0D9488] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0b7e74]"
               >
                 <PaperPlaneTilt size={15} />
                 Envoyer le rendu
@@ -546,10 +748,10 @@ export default function FirebaseCampusPage() {
             </form>
           )}
 
-          <section className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white">
+          <section className="overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-sm dark:border-[#23314D] dark:bg-[#131C31]">
             {moduleKey === 'enrollments' && profile?.role === 'student' && availableCourses.length > 0 && (
               <div className="border-b border-slate-100 bg-slate-50/70 p-4">
-                <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                   Demander une inscription à un cours publié
                 </h2>
                 <div className="mt-2.5 flex flex-wrap gap-2">
@@ -558,7 +760,7 @@ export default function FirebaseCampusPage() {
                       key={course.id}
                       type="button"
                       onClick={() => void onEnroll(course)}
-                      className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-[#1E3A8A] transition-colors hover:border-[#1E3A8A] hover:bg-blue-50/40"
+                      className="mwg-trim min-h-11 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-[#1E3A8A] transition-colors hover:border-[#1E3A8A] hover:bg-blue-50/40 dark:border-[#23314D] dark:bg-[#0B1120] dark:text-blue-300"
                     >
                       + {String(course.code || course.title || course.name || course.id)}
                     </button>
@@ -568,7 +770,7 @@ export default function FirebaseCampusPage() {
             )}
 
             {loading ? (
-              <div className="p-8 text-center text-sm text-slate-400">Chargement des données Firestore…</div>
+              <RowsSkeleton count={5} />
             ) : error ? null : filteredRows.length ? (
               <Rows
                 rows={filteredRows}
@@ -600,6 +802,26 @@ export default function FirebaseCampusPage() {
   )
 }
 
+function RowsSkeleton({ count = 4 }: { count?: number }) {
+  return (
+    <div className="divide-y divide-slate-100 dark:divide-[#23314D]" aria-busy="true" aria-label="Chargement des données">
+      {Array.from({ length: count }).map((_, index) => (
+        <div key={index} className="space-y-2.5 px-5 py-4">
+          <div className="flex items-center justify-between gap-4">
+            <div className="h-4 w-48 animate-pulse rounded bg-slate-100 dark:bg-slate-800" />
+            <div className="h-5 w-16 animate-pulse rounded-full bg-slate-100 dark:bg-slate-800" />
+          </div>
+          <div className="grid gap-2 sm:grid-cols-3">
+            <div className="h-3 w-32 animate-pulse rounded bg-slate-100/80 dark:bg-slate-800/70" />
+            <div className="h-3 w-28 animate-pulse rounded bg-slate-100/80 dark:bg-slate-800/70" />
+            <div className="h-3 w-24 animate-pulse rounded bg-slate-100/80 dark:bg-slate-800/70" />
+          </div>
+        </div>
+      ))}
+    </div>
+  )
+}
+
 function Empty({ text, compact = false }: { text: string; compact?: boolean }) {
   return (
     <div className={`flex flex-col items-center justify-center text-center ${compact ? 'px-6 py-8' : 'px-6 py-12'}`}>
@@ -620,40 +842,40 @@ function Rows({
   actionLabel?: string
 }) {
   return (
-    <div className="divide-y divide-slate-100">
+    <div className="divide-y divide-slate-100 dark:divide-[#23314D]">
       {rows.map((row) => {
         const fields = cleanFields(row)
         const title = row.title || row.name || row.courseName || row.code || row.subject || row.studentNumber || `Enregistrement ${row.id}`
         const status = typeof row.status === 'string' ? row.status : null
         return (
-          <article key={row.id} className="px-5 py-4 transition-colors hover:bg-slate-50/60">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2.5">
-                <h3 className="text-sm font-semibold text-slate-900">{String(title)}</h3>
+          <article key={row.id} className="px-5 py-4 transition-colors hover:bg-slate-50/60 dark:hover:bg-slate-800/40">
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <div className="flex min-w-0 flex-wrap items-center gap-2.5">
+                <h3 className="min-w-0 break-words text-sm font-semibold leading-relaxed text-slate-900 dark:text-slate-100">{String(title)}</h3>
                 {status && (
-                  <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-medium ${statusPillClass(status)}`}>
+                  <span className={`mwg-trim shrink-0 rounded-full px-2.5 py-1 text-[11px] font-medium ${statusPillClass(status)}`}>
                     {status}
                   </span>
                 )}
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex shrink-0 items-center gap-2">
                 {onAction && actionLabel && (
                   <button
                     type="button"
                     onClick={() => onAction(row)}
-                    className="rounded-lg border border-teal-200 bg-teal-50/70 px-2.5 py-1 text-xs font-medium text-teal-800 hover:bg-teal-100"
+                    className="mwg-trim min-h-11 rounded-xl border border-teal-200 bg-teal-50/70 px-3 py-2 text-xs font-medium text-teal-800 hover:bg-teal-100 dark:border-teal-800 dark:bg-teal-950/50 dark:text-teal-300"
                   >
                     {actionLabel}
                   </button>
                 )}
-                <span className="font-mono text-[10px] text-slate-400">{row.id}</span>
+                <span className="min-w-0 break-all font-mono text-[10px] leading-relaxed text-slate-400">{row.id}</span>
               </div>
             </div>
             {fields.length > 0 && (
               <div className="mt-2.5 grid gap-x-6 gap-y-1.5 sm:grid-cols-2 lg:grid-cols-3">
                 {fields.map(([key, value]) => (
-                  <p key={key} className="truncate text-xs text-slate-500">
-                    <span className="font-medium text-slate-700">{human(key)} :</span> {displayValue(value)}
+                  <p key={key} className="min-w-0 min-w-0 break-words text-xs leading-relaxed text-slate-600 dark:text-slate-400">
+                    <span className="font-medium text-slate-800 dark:text-slate-200">{human(key)} :</span> {displayValue(value)}
                   </p>
                 ))}
               </div>

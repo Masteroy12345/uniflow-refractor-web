@@ -1,7 +1,14 @@
 import { useState, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
-import { loginCampus, logoutCampus, registerCampus, type CampusProfile } from '@/lib/firebaseCampus'
+import {
+  completeGoogleCampusProfile,
+  loginCampus,
+  loginWithGoogleCampus,
+  logoutCampus,
+  registerCampus,
+  type CampusProfile,
+} from '@/lib/firebaseCampus'
 import { clearTokens, setAccountType, type BackendUser } from '@/lib/api'
 import type { UniFlowUser } from '@/lib/appwrite'
 import { useUserRole, type Role } from '@/utils/userRole'
@@ -14,6 +21,17 @@ export interface RegisterPayload {
   levelId?: string; specialtyId?: string; university?: string; faculty?: string; program?: string; level?: string
   universityId?: string; facultyId?: string; programId?: string
 }
+export interface CompleteGoogleProfilePayload {
+  firstName: string
+  lastName: string
+  universityId: string
+  facultyId: string
+  programId: string
+  level: string
+  studentNumber: string
+  phone?: string
+}
+
 function roleOf(raw: string): Role {
   return raw === 'teacher' || raw === 'delegate' || raw === 'admin' ? raw : 'student'
 }
@@ -26,12 +44,14 @@ function backend(profile: CampusProfile): BackendUser {
     student: { firstName: profile.firstName, lastName: profile.lastName, matricule: profile.studentNumber, level: profile.level, specialty: profile.programId },
   }
 }
+
 export function useAuth() {
   const queryClient = useQueryClient()
   const navigate = useNavigate()
   const { setCurrentRole, setAuthUser } = useUserRole()
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+
   const login = useCallback(async (payload: LoginPayload) => {
     setLoading(true); setError(null)
     try {
@@ -46,6 +66,55 @@ export function useAuth() {
       setError(message); throw new Error(message)
     } finally { setLoading(false) }
   }, [navigate, setAuthUser, setCurrentRole])
+
+  const loginWithGoogle = useCallback(async () => {
+    setLoading(true); setError(null)
+    try {
+      const result = await loginWithGoogleCampus()
+      setAccountType('UNIVERSITY')
+      if (result.profile) {
+        const user = backend(result.profile)
+        setAuthUser(user); setCurrentRole(roleOf(user.role))
+        window.dispatchEvent(new CustomEvent('uniflow:session-restored'))
+        navigate(user.status === 'pending' ? '/app' : user.role === 'admin' ? '/admin' : '/app', { replace: true })
+        return { needsProfile: false, user }
+      }
+      const rawName = (result.user.displayName || '').trim()
+      const [firstName = '', ...rest] = rawName ? rawName.split(/\s+/) : []
+      const pendingOnboarding: BackendUser = {
+        id: result.user.uid,
+        email: result.user.email || '',
+        role: 'student',
+        fullName: rawName || 'Profil campus à compléter',
+        firstName,
+        lastName: rest.join(' '),
+        photoUrl: result.user.photoURL || undefined,
+        accountType: 'UNIVERSITY',
+        status: 'profile-missing',
+      }
+      setAuthUser(pendingOnboarding); setCurrentRole('student')
+      navigate('/app', { replace: true })
+      return { needsProfile: true, user: pendingOnboarding }
+    } catch (err) {
+      const message = firebaseError(err)
+      setError(message); throw new Error(message)
+    } finally { setLoading(false) }
+  }, [navigate, setAuthUser, setCurrentRole])
+
+  const completeProfile = useCallback(async (payload: CompleteGoogleProfilePayload) => {
+    setLoading(true); setError(null)
+    try {
+      const result = await completeGoogleCampusProfile(payload)
+      const user = backend(result.profile)
+      setAccountType('UNIVERSITY'); setAuthUser(user); setCurrentRole('student')
+      window.dispatchEvent(new CustomEvent('uniflow:session-restored'))
+      return user
+    } catch (err) {
+      const message = firebaseError(err)
+      setError(message); throw new Error(message)
+    } finally { setLoading(false) }
+  }, [setAuthUser, setCurrentRole])
+
   const register = useCallback(async (payload: RegisterPayload) => {
     setLoading(true); setError(null)
     try {
@@ -65,6 +134,7 @@ export function useAuth() {
       const message = firebaseError(err); setError(message); throw new Error(message)
     } finally { setLoading(false) }
   }, [navigate, setAuthUser, setCurrentRole])
+
   const logout = useCallback(async () => {
     setLoading(true)
     try { await logoutCampus() } finally {
@@ -74,18 +144,28 @@ export function useAuth() {
       navigate('/login', { replace: true }); setLoading(false)
     }
   }, [navigate, queryClient, setAuthUser, setCurrentRole])
+
   const deleteAccount = useCallback(async () => { throw new Error('La suppression de compte campus doit être réalisée par l’administration; aucun effacement partiel n’a été effectué.') }, [])
   const getCurrentUser = useCallback((): UniFlowUser | null => null, [])
   const isAuthenticated = useCallback(() => Boolean(typeof window !== 'undefined' && localStorage.getItem('uniflow_account_type') === 'UNIVERSITY'), [])
-  return { login, register, logout, deleteAccount, getCurrentUser, isAuthenticated, loading, error, setError }
+  return { login, loginWithGoogle, completeProfile, register, logout, deleteAccount, getCurrentUser, isAuthenticated, loading, error, setError }
 }
+
 function firebaseError(error: unknown): string {
   const code = (error as { code?: string })?.code
   const messages: Record<string, string> = {
-    'auth/invalid-credential': 'Adresse email ou mot de passe incorrect.', 'auth/user-not-found': 'Aucun compte ne correspond à cette adresse.',
-    'auth/wrong-password': 'Adresse email ou mot de passe incorrect.', 'auth/email-already-in-use': 'Cette adresse email possède déjà un compte.',
-    'auth/weak-password': 'Choisissez un mot de passe d’au moins 8 caractères.', 'auth/invalid-email': 'Adresse email invalide.',
+    'auth/invalid-credential': 'Adresse email ou mot de passe incorrect.',
+    'auth/user-not-found': 'Aucun compte ne correspond à cette adresse.',
+    'auth/wrong-password': 'Adresse email ou mot de passe incorrect.',
+    'auth/email-already-in-use': 'Cette adresse email possède déjà un compte.',
+    'auth/weak-password': 'Choisissez un mot de passe d’au moins 8 caractères.',
+    'auth/invalid-email': 'Adresse email invalide.',
     'auth/too-many-requests': 'Trop de tentatives. Attendez quelques minutes puis réessayez.',
+    'auth/popup-closed-by-user': 'La fenêtre de connexion Google a été fermée avant la fin.',
+    'auth/cancelled-popup-request': 'Une autre fenêtre de connexion Google est déjà ouverte.',
+    'auth/popup-blocked': 'Le navigateur a bloqué la fenêtre Google. Autorisez les popups pour ce site puis réessayez.',
+    'auth/operation-not-allowed': 'La connexion Google n’est pas encore activée dans Firebase Console (Authentication → Sign-in method → Google).',
+    'auth/unauthorized-domain': 'Ce domaine n’est pas encore autorisé dans Firebase Authentication (Authorized domains).',
   }
   if (code && messages[code]) return messages[code]
   const text = error instanceof Error ? error.message : 'Erreur Firebase inconnue.'

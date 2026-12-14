@@ -1,5 +1,6 @@
 import { Account, Client, Databases, ExecutionMethod, Functions, ID, Models, Permission, Query, Role, Storage } from 'appwrite'
 import { readSessionSnapshot } from './sessionPersistence'
+import { getFirebaseWebConfigStatus } from './firebaseWeb'
 // LEGACY ADAPTER (hybrid migration): authentication and several live screens
 // still depend on Appwrite. Keep this boundary intact until each consumer has
 // a tested Firebase replacement; this file does not migrate data or initialize Firebase.
@@ -18,6 +19,7 @@ const endpoint = /185\.181\.10\.106|eu-fr-cloud-xip\.com|appwrite\.kernelforge\.
 const projectId = String(import.meta.env.VITE_APPWRITE_PROJECT_ID || 'uniflow').replace(/^6a959096002a64d9d4e6$/, 'uniflow')
 export const APPWRITE_ENDPOINT = endpoint
 export const APPWRITE_PROJECT_ID = projectId
+export const isLegacyAppwriteEnabled = Boolean(configuredEndpoint) || !getFirebaseWebConfigStatus().configured
 export const APPWRITE_DATABASE_ID = String(import.meta.env.VITE_APPWRITE_DATABASE_ID || 'uniflow')
 export const APPWRITE_INDEPENDANT_DB_ID = String(import.meta.env.VITE_APPWRITE_INDEPENDANT_DB_ID || 'independant')
 export const APPWRITE_BUCKET_ID = String(import.meta.env.VITE_APPWRITE_STORAGE_BUCKET_ID || import.meta.env.VITE_APPWRITE_BUCKET_ASSETS_ID || 'uniflow_assets')
@@ -58,6 +60,9 @@ export type UniFlowServicePath =
 
 /** Exécute un service de `uniflow-api` : `path` choisit le service, le corps reste le JSON attendu par chacun. */
 export function executeService(path: UniFlowServicePath, payload: unknown) {
+  if (!isLegacyAppwriteEnabled) {
+    return Promise.reject(new Error(`Service legacy Appwrite désactivé en mode Firebase (${path}).`))
+  }
   return appwriteFunctions.createExecution(APPWRITE_API_FUNCTION_ID, JSON.stringify(payload), false, path, ExecutionMethod.POST, { 'content-type': 'application/json' })
 }
 

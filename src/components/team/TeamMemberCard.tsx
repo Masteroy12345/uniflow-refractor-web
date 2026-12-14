@@ -13,10 +13,7 @@ const LINK_ICONS: Record<TeamLink['kind'], LucideIcon> = { github: Github, linke
 const CARD_CLIP = 'polygon(0 0, 100% 0, 100% 88%, 50% 100%, 0 88%)'
 
 /**
- * Carte d'un membre, fidèle à la référence visuelle du propriétaire
- * (2026-09-20) : carte noire à pointe basse, grande photo carrée pleine
- * largeur, nom en gras blanc, courte bio grise, bouton rond jaune avec flèche
- * qui ouvre les liens du membre. Toutes les données viennent de `team_members`.
+ * Carte éditoriale à pointe basse : portrait, identité, spécialités et liens.
  */
 export function TeamMemberCard({ member, index = 0, useAvatar = false }: { member: TeamMemberDocument; index?: number; useAvatar?: boolean }) {
   const reduced = useReducedMotion()
@@ -45,27 +42,35 @@ export function TeamMemberCard({ member, index = 0, useAvatar = false }: { membe
       viewport={{ once: true, margin: '-40px' }}
       transition={{ duration: 0.55, ease: EASE, delay: Math.min(index % 3, 2) * 0.1 }}
       whileHover={reduced ? undefined : { y: -8 }}
-      className={cn('group relative flex flex-col border border-[#243049] bg-[#0b0f19] pb-14 text-white shadow-[0_24px_60px_-20px_rgba(21,42,102,0.35)] transition-shadow duration-300 hover:shadow-[0_32px_70px_-20px_rgba(21,42,102,0.55)]', staggerOffsetClass(index))}
+      className={cn('group relative flex flex-col overflow-visible border border-slate-200 bg-[#0b0f19] pb-20 text-white shadow-[0_24px_60px_-20px_rgba(21,42,102,0.22)] transition-all duration-300 hover:border-[#0D9488]/60 hover:shadow-[0_32px_70px_-20px_rgba(13,148,136,0.28)] dark:border-slate-700 dark:bg-[#0b0f19] dark:shadow-[0_24px_60px_-20px_rgba(21,42,102,0.35)]', staggerOffsetClass(index))}
       style={{ clipPath: CARD_CLIP, WebkitClipPath: CARD_CLIP }}
     >
-      {/* Photo carrée pleine largeur, marge égale des trois côtés (maquette). */}
-      <div className="px-4 pt-4">
-        <div className="aspect-square w-full overflow-hidden bg-[#111827]">
+      <div className="relative px-3 pt-3 sm:px-4 sm:pt-4">
+        <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#111827]">
           <TeamMemberAvatar
+            photoUrl={
+              member.avatarFileId && (member.avatarFileId.startsWith('/') || member.avatarFileId.startsWith('http'))
+                ? member.avatarFileId
+                : undefined
+            }
             avatarFileId={member.avatarFileId}
             name={member.name}
             useAvatar={useAvatar}
             iconClassName="h-1/3 w-1/3"
             className="h-full w-full bg-[#111827] text-slate-500 transition-transform duration-700 ease-out group-hover:scale-[1.04]"
           />
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0b0f19]/80 via-transparent to-transparent" />
+          <span className="mwg-trim absolute bottom-3 left-3 rounded-full border border-white/20 bg-[#0b0f19]/70 px-3 py-1 text-[9px] font-bold uppercase tracking-[.16em] text-teal-100 backdrop-blur">KERNEL FORGE</span>
         </div>
       </div>
 
-      <div className="flex flex-1 flex-col px-4 pt-4">
-        <h3 className="text-base font-bold leading-snug text-[#f8fafc]">{member.name}</h3>
-        <p className="mt-2 flex items-start gap-1.5 text-[11px] leading-[1.5] text-[#cbd5e1]">
-          <Quote aria-hidden className="mt-0.5 h-3 w-3 shrink-0 fill-current text-[#14b8a8]" />
-          <span className="line-clamp-4">{teamMemberBlurb(member)}</span>
+      <div className="flex flex-1 flex-col px-4 pt-4 sm:px-5">
+        <div className="mb-3 h-1 w-10 rounded-full bg-gradient-to-r from-[#0D9488] to-[#F59E0B]" />
+        <h3 className="break-words text-lg font-black leading-snug tracking-tight text-white">{member.name}</h3>
+        <p className="mt-1 break-words text-xs font-bold leading-snug text-teal-300">{member.role}</p>
+        <p className="mt-3 flex items-start gap-2 text-xs leading-relaxed text-slate-300">
+          <Quote aria-hidden className="mt-0.5 h-3.5 w-3.5 shrink-0 fill-current text-[#F59E0B]" />
+          <span className="break-words">{teamMemberBlurb(member)}</span>
         </p>
 
         {member.stacks ? (
@@ -73,7 +78,7 @@ export function TeamMemberCard({ member, index = 0, useAvatar = false }: { membe
             {parseStacks(member.stacks).map((stack) => (
               <span
                 key={stack}
-                className="inline-flex items-center rounded-md border border-[#334155]/60 bg-[#1e293b]/70 px-2 py-0.5 text-[10px] font-semibold text-[#14b8a8]"
+                className="mwg-trim inline-flex items-center rounded-full border border-[#0D9488]/25 bg-[#0D9488]/10 px-2.5 py-1 text-[10px] font-semibold text-teal-200"
               >
                 {stack}
               </span>
@@ -81,7 +86,7 @@ export function TeamMemberCard({ member, index = 0, useAvatar = false }: { membe
           </div>
         ) : null}
 
-        <div ref={menuRef} className="relative mt-4">
+        <div ref={menuRef} className="relative mt-auto pt-5">
           {single ? (
             <a
               href={single.href}
@@ -114,13 +119,13 @@ export function TeamMemberCard({ member, index = 0, useAvatar = false }: { membe
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0, y: 6, scale: 0.96 }}
                 transition={{ duration: 0.18 }}
-                className="absolute bottom-full left-0 z-10 mb-2 flex min-w-[10rem] flex-col overflow-hidden rounded-2xl border border-[#243049] bg-[#111827] p-1.5 shadow-2xl"
+                className="absolute bottom-full left-0 z-10 mb-2 flex min-w-[10rem] flex-col overflow-hidden rounded-2xl border border-slate-700 bg-[#111827] p-1.5 shadow-2xl dark:border-slate-700 dark:bg-[#111827]"
               >
                 {links.map((link) => {
                   const Icon = LINK_ICONS[link.kind]
                   return (
                     <li key={link.kind} role="none">
-                      <a role="menuitem" href={link.href} target={link.kind === 'email' ? undefined : '_blank'} rel="noopener noreferrer" onClick={() => setOpen(false)} className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-bold text-slate-200 transition hover:bg-white/10 hover:text-[#14b8a8] focus:outline-none focus-visible:bg-white/10">
+                      <a role="menuitem" href={link.href} target={link.kind === 'email' ? undefined : '_blank'} rel="noopener noreferrer" onClick={() => setOpen(false)} className="mwg-trim flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-bold text-slate-200 transition hover:bg-white/10 hover:text-teal-200 focus:outline-none focus-visible:bg-white/10">
                         <Icon className="h-4 w-4" /> {link.label}
                       </a>
                     </li>
@@ -135,12 +140,12 @@ export function TeamMemberCard({ member, index = 0, useAvatar = false }: { membe
   )
 }
 
-const arrowButtonClass = 'inline-flex h-10 w-10 items-center justify-center rounded-full bg-[#14b8a8] text-[#0b0f19] shadow-[0_8px_20px_-6px_rgba(20,184,168,0.6)] transition-all hover:translate-x-1 hover:bg-[#f59e0b] focus:outline-none focus-visible:ring-4 focus-visible:ring-[#14b8a8]/40 disabled:hover:translate-x-0'
+const arrowButtonClass = 'mwg-trim inline-flex h-11 w-11 items-center justify-center rounded-full bg-[#14b8a8] text-[#0b0f19] shadow-[0_8px_20px_-6px_rgba(20,184,168,0.6)] transition-all hover:translate-x-1 hover:bg-[#f59e0b] focus:outline-none focus-visible:ring-4 focus-visible:ring-[#14b8a8]/40 disabled:hover:translate-x-0'
 
 /** Grille de la page : trois colonnes, deux sur tablette, une sur mobile, cartes en escalier. */
 export function TeamGrid({ members, useAvatar = false }: { members: TeamMemberDocument[]; useAvatar?: boolean }) {
   return (
-    <div data-testid="team-grid" className="grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-3 lg:gap-10">
+    <div data-testid="team-grid" className="grid grid-cols-1 gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3 lg:gap-x-8 lg:gap-y-12">
       {sortTeamMembers(members).map((member, index) => <TeamMemberCard key={member.$id} member={member} index={index} useAvatar={useAvatar} />)}
     </div>
   )

@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { executeService } from './appwrite'
+import { executeService, isLegacyAppwriteEnabled } from './appwrite'
 import { CACHE_KEY, readCachedReleases, sanitizeReleases, type AppRelease, type AppReleaseInput } from './appReleasesModel'
 
 /**
@@ -51,6 +51,7 @@ export function useAppReleases() {
   const query = useQuery({
     queryKey: APP_RELEASES_QUERY_KEY,
     queryFn: () => fetchAppReleases(),
+    enabled: isLegacyAppwriteEnabled,
     staleTime: 10 * 60_000,
     placeholderData: cached,
     retry: 1,

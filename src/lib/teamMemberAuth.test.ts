@@ -37,7 +37,7 @@ test('getMatchedTeamMember retrouve le membre correspondant', () => {
 
   const matchedByName = getMatchedTeamMember({ name: 'Marcel Tes' })
   assert.ok(matchedByName)
-  assert.equal(matchedByName?.slug, 'tessoh-pekam-marcel')
+  assert.equal(matchedByName?.slug, 'marcel')
 
   const unmatched = getMatchedTeamMember({ email: 'random@test.com', name: 'Random' })
   assert.equal(unmatched, null)

@@ -37,6 +37,13 @@ if (typeof window !== 'undefined') {
       recoverFromStaleDeployment(event)
     }
   })
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.addEventListener('message', (event) => {
+      if (event.data?.type === 'UNIFLOW_STALE_CHUNK') {
+        recoverFromStaleDeployment()
+      }
+    })
+  }
 }
 
 initGlobalSoundListeners()
@@ -48,12 +55,16 @@ startVersionWatcher()
 const queryClient = createOfflineQueryClient()
 
 async function bootstrap() {
-  // La restauration précède le premier rendu : sinon les requêtes partaient
-  // avant que le cache soit relu et écrasaient les données hors ligne.
-  await restorePersistedQueries(queryClient)
-  subscribePersistedQueries(queryClient)
-  registerOfflineReplayHandlers()
-  startOfflineWriteQueue()
+  try {
+    // La restauration précède le premier rendu : sinon les requêtes partaient
+    // avant que le cache soit relu et écrasaient les données hors ligne.
+    await restorePersistedQueries(queryClient)
+    subscribePersistedQueries(queryClient)
+    registerOfflineReplayHandlers()
+    startOfflineWriteQueue()
+  } catch (err) {
+    console.warn('[UniFlow] Offline cache bootstrap skipped:', err)
+  }
 
   createRoot(document.getElementById('root')!).render(
     <StrictMode>

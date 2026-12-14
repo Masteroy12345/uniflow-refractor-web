@@ -78,7 +78,7 @@ export function Footer() {
           <div>
             <img src="/brand/uniflow_logo_final.png" alt="UniFlow" className="mb-3 h-10 w-auto object-contain" loading="lazy" />
             <p className="text-xs leading-relaxed text-[#6b7280]">
-              La plateforme académique de KERNEL FORGE : emploi du temps, cours, présences, notes et messagerie, reliés à Appwrite.
+              La plateforme académique de KERNEL FORGE : emploi du temps, cours, présences, notes et messagerie pour la communauté universitaire.
             </p>
           </div>
           {columns.map((column) => (

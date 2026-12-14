@@ -68,6 +68,19 @@ export default defineConfig({
   build: {
     outDir: 'dist',
     emptyOutDir: true,
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (!id.includes('node_modules')) return
+          if (id.includes('/react/') || id.includes('/react-dom/') || id.includes('/react-router')) return 'vendor-react'
+          if (id.includes('/firebase/') || id.includes('/@firebase/')) return 'vendor-firebase'
+          if (id.includes('/framer-motion/') || id.includes('/gsap/')) return 'vendor-motion'
+          if (id.includes('/@tanstack/')) return 'vendor-query'
+          if (id.includes('/@phosphor-icons/') || id.includes('/lucide-react/') || id.includes('/react-icons/')) return 'vendor-icons'
+          if (id.includes('/appwrite/')) return 'vendor-appwrite'
+        },
+      },
+    },
   },
   envPrefix: ['VITE_', 'GROQ'],
   define: {

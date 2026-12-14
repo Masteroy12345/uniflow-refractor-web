@@ -1,7 +1,75 @@
 @import "tailwindcss";
+@plugin "@tailwindcss/typography";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  html,
+  body {
+    overflow-x: clip;
+    line-height: 1.5;
+    text-align: start;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  th {
+    text-wrap: balance;
+    overflow-wrap: break-word;
+  }
+
+  p,
+  li,
+  dd,
+  td {
+    text-wrap: pretty;
+    overflow-wrap: break-word;
+  }
+}
+
+/* ─── Modern Web Guidance (GoogleChrome/modern-web-guidance) ─── */
+.mwg-trim {
+  text-box: trim-both cap alphabetic;
+}
+
+.mwg-fluid-hero {
+  font-size: clamp(2.125rem, 1.4rem + 2.6vw, 3.65rem);
+  line-height: 1.08;
+}
+
+.mwg-defer {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 480px;
+}
+
+/* Native <details> accordion animation (modern-web-guidance: accordion) */
+.mwg-accordion details summary {
+  list-style: none;
+  cursor: pointer;
+}
+.mwg-accordion details summary::-webkit-details-marker {
+  display: none;
+}
+.mwg-accordion details::details-content {
+  interpolate-size: allow-keywords;
+  overflow: clip;
+  contain: layout;
+}
+.mwg-accordion details:not([open])::details-content {
+  block-size: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .mwg-accordion details::details-content {
+    transition: block-size 0.28s ease-in-out, content-visibility 0.28s ease-in-out, display 0.28s ease-in-out;
+    transition-behavior: allow-discrete;
+  }
+}
 
 :root {
-  /* ─── UniFlow Brand Colors ─── */
+  /* ─── UniFlow Brand Colors (Unified Cross-Platform Design System) ─── */
   --color-primary: #1e3a8a;
   --color-primary-light: #2d4fa8;
   --color-primary-dark: #152a66;
@@ -14,23 +82,23 @@
   --color-teal-50: #f0fdfa;
   --color-teal-100: #ccfbf1;
 
-  /* ─── Neutrals (Light Mode Default) — Clean Premium Style ─── */
-  --color-bg: #F0F6FF;
+  /* ─── Neutrals (Light Mode Default) — Unified Slate Scale ─── */
+  --color-bg: #f8fafc;
   --color-surface: #ffffff;
-  --color-border: #e5e7eb;
-  --color-text: #111827;
-  --color-muted: #4b5563;
-  --color-surface-muted: #f8fbff;
-  --color-card-shadow: 0 2px 12px rgba(30,58,138,0.08);
+  --color-border: #e2e8f0;
+  --color-text: #0f172a;
+  --color-muted: #475569;
+  --color-surface-muted: #f1f5f9;
+  --color-card-shadow: 0 1px 3px rgba(15, 23, 42, 0.05), 0 1px 2px rgba(15, 23, 42, 0.03);
 
   /* ─── Status Colors ─── */
-  --color-success: #10b981;
+  --color-success: #0d9488;
   --color-warning: #f59e0b;
-  --color-danger: #ef4444;
-  --color-info: #3b82f6;
+  --color-danger: #dc2626;
+  --color-info: #2563eb;
 
   /* ─── Typography ─── */
-  --font-sans: 'Inter', sans-serif;
+  --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
 
   color-scheme: light dark;
 }
@@ -38,11 +106,12 @@
 /* ─── System Dark Mode Preference ─── */
 @media (prefers-color-scheme: dark) {
   :root:not(.light) {
-    --color-bg: #0b0f19;
-    --color-surface: #151e32;
-    --color-border: #243049;
+    --color-bg: #0b1120;
+    --color-surface: #131c31;
+    --color-border: #23314d;
     --color-text: #f8fafc;
     --color-muted: #cbd5e1;
+    --color-surface-muted: #1e293b;
 
     --color-primary: #3b82f6;
     --color-primary-light: #60a5fa;
@@ -50,18 +119,19 @@
     --color-primary-50: #1e293b;
     --color-primary-100: #1e3a8a;
 
-    --color-teal-50: #022c22;
-    --color-teal-100: #064e3b;
+    --color-teal-50: #042f2e;
+    --color-teal-100: #115e59;
   }
 }
 
 /* ─── Explicit Class Dark Mode ─── */
 .dark {
-  --color-bg: #0b0f19;
-  --color-surface: #151e32;
-  --color-border: #243049;
+  --color-bg: #0b1120;
+  --color-surface: #131c31;
+  --color-border: #23314d;
   --color-text: #f8fafc;
   --color-muted: #cbd5e1;
+  --color-surface-muted: #1e293b;
 
   --color-primary: #3b82f6;
   --color-primary-light: #60a5fa;
@@ -69,17 +139,18 @@
   --color-primary-50: #1e293b;
   --color-primary-100: #1e3a8a;
 
-  --color-teal-50: #022c22;
-  --color-teal-100: #064e3b;
+  --color-teal-50: #042f2e;
+  --color-teal-100: #115e59;
 }
 
 /* ─── Explicit Class Light Mode ─── */
 .light {
-  --color-bg: #F0F6FF;
+  --color-bg: #f8fafc;
   --color-surface: #ffffff;
-  --color-border: #e5e7eb;
-  --color-text: #111827;
-  --color-muted: #6b7280;
+  --color-border: #e2e8f0;
+  --color-text: #0f172a;
+  --color-muted: #475569;
+  --color-surface-muted: #f1f5f9;
 
   --color-primary: #1e3a8a;
   --color-primary-light: #2d4fa8;

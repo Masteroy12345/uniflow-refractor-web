@@ -1,9 +1,11 @@
 import {
   createUserWithEmailAndPassword,
+  GoogleAuthProvider,
   onAuthStateChanged,
   sendPasswordResetEmail,
   confirmPasswordReset,
   signInWithEmailAndPassword,
+  signInWithPopup,
   signOut,
   updateProfile,
   type User,
@@ -87,6 +89,55 @@ export async function loginCampus(email: string, password: string) {
   const profile = await readCampusProfile(credential.user)
   if (!profile) throw new Error('Votre compte Firebase ne possède pas de profil campus users/{uid}. Contactez l’administration; aucun rôle n’a été attribué automatiquement.')
   return { user: credential.user, profile }
+}
+
+/**
+ * Authentification directe via Google OAuth (Firebase Auth Popup).
+ * Si le compte Google n'a pas encore de document campus `users/{uid}`,
+ * retourne `profile: null` afin que l'utilisateur complète son profil universitaire.
+ */
+export async function loginWithGoogleCampus(): Promise<{ user: User; profile: CampusProfile | null }> {
+  const { auth } = getFirebaseWebServices()
+  const provider = new GoogleAuthProvider()
+  provider.setCustomParameters({ prompt: 'select_account' })
+  const credential = await signInWithPopup(auth, provider)
+  const profile = await readCampusProfile(credential.user)
+  return { user: credential.user, profile }
+}
+
+/**
+ * Enregistre le profil étudiant (`status: pending`, `role: student`) après une
+ * authentification directe Google lorsque `users/{uid}` n'existe pas encore.
+ */
+export async function completeGoogleCampusProfile(input: {
+  firstName: string
+  lastName: string
+  universityId: string
+  facultyId: string
+  programId: string
+  level: string
+  studentNumber: string
+  phone?: string
+}): Promise<{ user: User; profile: CampusProfile }> {
+  const { auth, firestore } = getFirebaseWebServices()
+  const currentUser = auth.currentUser
+  if (!currentUser) {
+    throw new Error('Session Google expirée. Reconnectez-vous avec Google pour finaliser votre profil.')
+  }
+  const email = currentUser.email || ''
+  const profile = buildPendingStudentProfile(currentUser.uid, { ...input, email })
+  const fullProfile: CampusProfile = {
+    ...profile,
+    phone: (input.phone || '').trim(),
+    photoUrl: currentUser.photoURL || '',
+  }
+  await updateProfile(currentUser, { displayName: fullProfile.displayName }).catch(() => undefined)
+  await setDoc(doc(firestore, 'users', currentUser.uid), {
+    ...fullProfile,
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  })
+  return { user: currentUser, profile: fullProfile }
 }
 
 export async function registerCampus(input: {

@@ -135,7 +135,7 @@ export function DownloadSection() {
     fileName: 'UniFlow-Setup.msi',
     sizeBytes: 21461704,
     sha256: 'b8e0e521b74c42362f4b0aaf22ffa21d6e9d2f8cca778840b334edd2cdfab4e1',
-    notes: 'Version Windows Desktop officielle (Miroir Bucket VPS Appwrite).',
+    notes: 'Version Windows Desktop officielle, disponible en téléchargement direct.',
     publishedAt: '2026-10-21T10:00:00.000Z',
     enabled: true,
     updatedAt: null,
@@ -300,7 +300,7 @@ export function DownloadSection() {
                   download="UniFlow-Setup.msi"
                   onClick={() => trackDownload('windows')}
                   className="inline-flex items-center gap-1 font-bold text-[#0d9488] hover:text-[#0b7269]"
-                  title="Téléchargement direct haute vitesse depuis le Bucket VPS Appwrite"
+                  title="Téléchargement direct haute vitesse du fichier d’installation"
                 >
                   <UniIcon name="database" weight="fill" className="h-3 w-3 text-[#0d9488]" />
                   Bucket Local (.msi)

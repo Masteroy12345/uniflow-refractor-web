@@ -1,19 +1,8 @@
 import { Link } from 'react-router-dom'
-import { motion, useReducedMotion } from 'framer-motion'
-import {
- ArrowRight, CalendarDays, QrCode, MessageSquare, Video, Wifi, WifiOff, ShieldCheck, Sparkles,
- Building2, GraduationCap, BookOpen, Users, Cloud, Smartphone, Monitor, Globe2, Bot, Heart,
-} from 'lucide-react'
+import { ArrowRight, GraduationCap, WifiOff, Heart } from 'lucide-react'
 import { LandingNavbar, LandingFooter } from '../components/layout/LandingLayout'
-import { AnimatedSection, AnimatedItem } from '../components/ui/AnimatedSection'
-import { ScrollFloat } from '../components/ui/ScrollFloat'
-import { CountUp } from '../components/ui/CountUp'
-import { UniMascot } from '../components/mascot/UniMascot'
 import { ArchlordAndUni, MascotDialogue } from '../components/mascot/ArchlordMascot'
-import { usePublicStats } from '../lib/publicStats'
-import { fadeInUp, staggerContainer } from '../utils/animations'
-import { COVERAGE_LABEL, CONTACT_WHATSAPP_URL } from '../lib/contactInfo'
-import { KERNEL_FORGE_LOGO_URL, KERNEL_FORGE_LOGO_FALLBACK_URL, KERNEL_FORGE_LOGO_ALT } from '../lib/brandAssets'
+import { CONTACT_WHATSAPP_URL, COVERAGE_LABEL } from '../lib/contactInfo'
 import campusHero from '../assets/illustrations/about-campus-hero.webp'
 import offlineFirst from '../assets/illustrations/about-offline-first.webp'
 import teamLab from '../assets/illustrations/about-team-lab.webp'
@@ -21,506 +10,47 @@ import stepWelcome from '../assets/illustrations/onboarding_1_bienvenue.webp'
 import stepUniverse from '../assets/illustrations/onboarding_2_univers.webp'
 import stepConnected from '../assets/illustrations/onboarding_3_connecte.webp'
 
-/**
- * Page « À propos » : ce qu'est UniFlow, pour qui, comment ça marche et qui
- * le fabrique. Les illustrations sont générées pour le projet et embarquées
- * dans le bundle (elles s'affichent hors ligne) ; les chiffres viennent de la
- * base Appwrite via `/public-stats`, jamais d'un texte figé.
- *
- * L'ancienne version promettait « open source & gratuit, aucun abonnement »
- * et « des milliers d'utilisateurs » alors que la plateforme a des offres
- * payantes (facturées via WhatsApp) et démarre sur une faculté : le texte
- * s'en tient à ce qui existe.
- */
-
 const pillars = [
-  {
-    icon: CalendarDays,
-    title: "Un emploi du temps autonome",
-    desc: "Chaque apprenant, délégué ou enseignant organise ses créneaux, séances de travail et ateliers en toute liberté.",
-    color: "from-[#1e3a8a] to-[#2d4fa8]",
-  },
-  {
-    icon: QrCode,
-    title: "Présences et émargement instantanés",
-    desc: "L'enseignant ou délégué ouvre une séance, les membres scannent : la liste d'assiduité se valide et s'archive directement.",
-    color: "from-[#0d9488] to-[#14b8a8]",
-  },
-  {
-    icon: MessageSquare,
-    title: "Groupes d'étude, devoirs, notes et forum",
-    desc: "Tout ce qui circule entre vos pairs, mentors et élèves réuni au même endroit avec gestion fine des accès.",
-    color: "from-[#7c3aed] to-[#a78bfa]",
-  },
-  {
-    icon: BookOpen,
-    title: "Bibliothèque numérique & Livres en libre accès",
-    desc: "Recherche multi-sources instantanée (Open Library, Gutenberg, manuels de référence) avec mise en cache bucket.",
-    color: "from-amber-500 to-orange-500",
-  },
-  {
-    icon: Wifi,
-    title: "Connecté avec résilience hors ligne",
-    desc: "Mobile et web fonctionnent en ligne en continu, conservent vos données en local, mettent vos actions en file d'attente et synchronisent automatiquement en arrière-plan dès le retour du réseau.",
-    color: "from-teal-500 to-emerald-500",
-  },
-  {
-    icon: ShieldCheck,
-    title: "Trois profils indépendants vérifiés",
-    desc: "Étudiant, Délégué de groupe ou Enseignant : des espaces adaptés à chaque pratique d'apprentissage ou de transmission.",
-    color: "from-slate-600 to-slate-800",
-  },
+  { icon: '/icons/nav/schedule.png', title: 'Un emploi du temps clair', desc: 'Consultez les séances et organisez vos créneaux selon votre parcours.' },
+  { icon: '/icons/nav/attendance.png', title: 'Présences simplifiées', desc: 'Les séances et émargements se suivent dans un espace partagé.' },
+  { icon: '/icons/nav/messages.png', title: 'Échanges & devoirs', desc: 'Retrouvez les annonces, groupes de travail et travaux de cours.' },
+  { icon: '/icons/nav/library.png', title: 'Une bibliothèque accessible', desc: 'Explorez des ressources utiles à vos apprentissages.' },
+  { icon: '/icons/nav/dashboard.png', title: 'Pensé pour les connexions réelles', desc: 'Les contenus consultés restent disponibles et les actions se synchronisent au retour du réseau.' },
+  { icon: '/icons/nav/students.png', title: 'Des espaces selon votre rôle', desc: 'Étudiants, délégués et enseignants disposent d’outils adaptés.' },
 ]
-
 const steps = [
-  {
-    image: stepWelcome,
-    title: "Créez votre espace en quelques secondes",
-    desc: "Choisissez votre profil : Étudiant pour progresser, Délégué pour animer un collectif, ou Enseignant pour dispenser vos cours.",
-  },
-  {
-    image: stepUniverse,
-    title: "Organisez vos cours, devoirs et calendrier",
-    desc: "Construisez votre programme d'études personnalisé, accédez aux ouvrages de référence et partagez vos documents.",
-  },
-  {
-    image: stepConnected,
-    title: "Apprenez et collaborez en autonomie",
-    desc: "Rejoignez des groupes d'étude, validez vos présences par QR Code et bénéficiez de l'assistant Uni pour progresser chaque jour.",
-  },
+  { image: stepWelcome, title: 'Créez votre espace', desc: 'Choisissez votre profil et renseignez les informations de votre parcours.' },
+  { image: stepUniverse, title: 'Organisez votre université', desc: 'Retrouvez vos cours, documents et calendrier dans un espace cohérent.' },
+  { image: stepConnected, title: 'Apprenez ensemble', desc: 'Collaborez avec votre communauté et restez informé.' },
 ]
-
 const stack = [
- {
- icon: Globe2,
- title: 'Web',
- items: ['React 19', 'TypeScript', 'Vite', 'Tailwind CSS 4', 'Framer Motion', 'TanStack Query'],
- color: 'bg-[#eff3ff] text-[#1e3a8a]',
- },
- {
- icon: Smartphone,
- title: 'Mobile & desktop',
- items: ['Flutter', 'Riverpod', 'Drift (SQLite)', 'Synchronisation en arrière-plan', 'LiveKit (desktop)'],
- color: 'bg-[#f0fdfa] text-[#0d9488]',
- },
- {
- icon: Cloud,
- title: 'Backend',
- items: ['Appwrite Cloud (Francfort)', 'Auth & labels de rôle', 'Bases & Storage', 'Functions Node 22', 'Realtime'],
- color: 'bg-purple-50 text-purple-700',
- },
- {
- icon: Bot,
- title: 'Assistant Uni',
- items: ['Inférence GROQ ultra-rapide', 'Llama 3.3 70B & GPT-OSS 120B', 'Clés côté serveur sécurisées', 'Contexte : profil, UE, emploi du temps'],
- color: 'bg-amber-50 text-amber-700',
- },
-]
-
-const timeline = [
- { when: '2024', title: 'KERNEL FORGE se lance', desc: 'Une startup fondée par des étudiants en informatique de l\'Université de Yaoundé I : fabriquer des logiciels utiles à leur propre campus, puis en faire un métier.' },
- { when: 'Été 2026', title: 'UniFlow prend forme', desc: 'Trois clients — web, mobile, desktop — pensés dès le départ pour fonctionner avec un réseau intermittent.' },
- { when: 'Septembre 2026', title: 'Un seul backend : Appwrite Cloud', desc: 'Migration complète, référentiel académique réel de la Faculté des Sciences, emplois du temps filtrés par filière et niveau, assistant Uni.' },
- { when: 'Ensuite', title: 'Ouvrir UniFlow, et livrer bien au-delà', desc: 'D\'autres facultés puis d\'autres universités rejoignent UniFlow ; KERNEL FORGE grandit en entreprise de logiciel qui conçoit et livre des projets pour des clients de tous secteurs, partout dans le monde.' },
-]
-
-const platforms = [
- { icon: Globe2, label: 'Web', detail: 'uniflow.kernelforge.codes' },
- { icon: Smartphone, label: 'Android', detail: 'connecté & synchro résiliente en arrière-plan' },
- { icon: Monitor, label: 'Desktop', detail: 'Linux · Windows · visioconférence locale' },
+  { icon: '/icons/nav/dashboard.png', title: 'Web', items: ['React', 'TypeScript', 'Vite', 'Tailwind CSS'] },
+  { icon: '/icons/nav/students.png', title: 'Mobile & desktop', items: ['Flutter', 'Riverpod', 'Stockage local', 'Synchronisation'] },
+  { icon: '/icons/nav/structure.png', title: 'Services cloud', items: ['Firebase Auth', 'Cloud Firestore', 'Accès par rôle'] },
+  { icon: '/icons/nav/coordination.png', title: 'Assistant Uni', items: ['Aide aux apprentissages', 'Contexte de parcours', 'Services sécurisés'] },
 ]
 
 function Illustration({ src, alt, className = '' }: { src: string; alt: string; className?: string }) {
- const reduced = useReducedMotion()
- return (
- <motion.figure
- initial={{ opacity: 0, y: reduced ? 0 : 24, scale: reduced ? 1 : 0.97 }}
- whileInView={{ opacity: 1, y: 0, scale: 1 }}
- viewport={{ once: true, amount: 0.3 }}
- transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
- className={`relative overflow-hidden rounded-[2rem] border border-[#e5e7eb] bg-white shadow-[0_30px_80px_-30px_rgba(30,58,138,0.35)] ${className}`}
- >
- <img src={src} alt={alt} loading="lazy" decoding="async" className="h-full w-full object-cover" />
- </motion.figure>
- )
+  return <figure className={`overflow-hidden rounded-[2rem] border border-slate-200 bg-white shadow-xl shadow-blue-950/10 dark:border-slate-800 dark:bg-[#111a2d] ${className}`}><img src={src} alt={alt} loading="lazy" decoding="async" className="h-full w-full object-cover" /></figure>
 }
 
 export default function AboutPage() {
- const { data: stats } = usePublicStats()
- const reduced = useReducedMotion()
-
- const figures = [
- { icon: Building2, label: 'Universités', value: stats?.universities ?? 0 },
- { icon: GraduationCap, label: 'Filières', value: stats?.programs ?? 0 },
- { icon: BookOpen, label: 'Unités d\'enseignement', value: stats?.courses ?? 0 },
- { icon: Users, label: 'Comptes', value: stats?.users ?? 0 },
- ]
-
- return (
- <div className="min-h-screen bg-white font-sans">
- <LandingNavbar />
-
- {/* Héros : titre + illustration campus */}
- <section className="relative overflow-hidden bg-[#0f1f4d]">
- <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_left,rgba(13,148,136,0.35),transparent_55%),radial-gradient(ellipse_at_bottom_right,rgba(124,58,237,0.35),transparent_55%)]" />
- <div className="relative mx-auto grid max-w-7xl items-center gap-12 px-6 py-20 lg:grid-cols-[1.05fr_1fr] lg:py-28">
- <div className="space-y-7">
- <motion.span
- initial={{ opacity: 0, y: 12 }}
- animate={{ opacity: 1, y: 0 }}
- className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-4 py-1.5 text-xs font-bold uppercase tracking-wider text-teal-100 "
- >
- <Sparkles className="h-3.5 w-3.5" /> Projet KERNEL FORGE · {COVERAGE_LABEL}
- </motion.span>
- <motion.h1
- initial={{ opacity: 0, y: 16 }}
- animate={{ opacity: 1, y: 0 }}
- transition={{ delay: 0.05 }}
- className="text-4xl font-black leading-[1.05] text-white sm:text-5xl lg:text-6xl"
- >
- La vie de la faculté,
- <span className="block bg-gradient-to-r from-teal-300 via-cyan-200 to-violet-300 bg-clip-text text-transparent">
- dans la poche de chacun.
- </span>
- </motion.h1>
- <motion.p
- initial={{ opacity: 0, y: 16 }}
- animate={{ opacity: 1, y: 0 }}
- transition={{ delay: 0.1 }}
- className="max-w-xl text-lg leading-relaxed text-blue-100/90"
- >
- UniFlow relie l'administration, les enseignants, les délégués et les étudiants d'une
- université autour des mêmes données : emplois du temps, présences, devoirs, messages,
- documents. Sur le web, sur Android et sur le poste de l'enseignant — avec ou sans réseau.
- </motion.p>
- <motion.div
- initial={{ opacity: 0, y: 16 }}
- animate={{ opacity: 1, y: 0 }}
- transition={{ delay: 0.15 }}
- className="flex flex-wrap items-center gap-3"
- >
- <Link
- to="/register"
- className="group inline-flex items-center gap-2 rounded-xl bg-white px-6 py-3.5 text-sm font-bold text-[#1e3a8a] shadow-lg shadow-black/20 transition hover:-translate-y-0.5"
- >
- Créer un compte étudiant
- <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
- </Link>
- <Link
- to="/presentation"
- className="inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-6 py-3.5 text-sm font-bold text-white transition hover:bg-white/15"
- >
- Voir la présentation
- </Link>
- </motion.div>
- <div className="flex flex-wrap gap-5 pt-2">
- {platforms.map((p) => {
- const Icon = p.icon
- return (
- <div key={p.label} className="flex items-center gap-2.5 text-sm text-blue-100/80">
- <span className="grid h-9 w-9 place-items-center rounded-xl bg-white/10 text-teal-200">
- <Icon className="h-4.5 w-4.5" />
- </span>
- <span>
- <span className="block font-bold text-white">{p.label}</span>
- <span className="block text-xs">{p.detail}</span>
- </span>
- </div>
- )
- })}
- </div>
- </div>
-
- <div className="relative">
- <Illustration src={campusHero} alt="Étudiants sur un campus universitaire, consultant UniFlow sur ordinateur, téléphone et tablette" className="aspect-[16/10]" />
- <motion.div
- initial={{ opacity: 0, x: reduced ? 0 : 30 }}
- animate={{ opacity: 1, x: 0 }}
- transition={{ delay: 0.5 }}
- className="absolute -bottom-6 -left-4 hidden sm:block"
- >
- <UniMascot
- pose="graduate"
- size={150}
- bubble={<span>Bienvenue ! Ici je vous raconte ce qu'on fabrique — et pourquoi.</span>}
- bubbleSide="right"
- />
- </motion.div>
- </div>
- </div>
- </section>
-
- {/* Chiffres réels */}
- <section className="border-b border-[#e5e7eb] bg-[#f9fafb]">
- <div className="mx-auto grid max-w-7xl grid-cols-2 gap-6 px-6 py-10 md:grid-cols-4">
- {figures.map((f) => {
- const Icon = f.icon
- return (
- <div key={f.label} className="flex items-center gap-4">
- <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-white text-[#1e3a8a] shadow-sm ring-1 ring-[#e5e7eb]">
- <Icon className="h-5 w-5" />
- </span>
- <div>
- <div className="text-2xl font-black text-[#111827]">
- <CountUp value={f.value} />
- </div>
- <div className="text-xs font-semibold uppercase tracking-wide text-[#6b7280]">{f.label}</div>
- </div>
- </div>
- )
- })}
- </div>
- <p className="pb-6 text-center text-xs text-[#9ca3af]">Chiffres lus en direct dans la base Appwrite du projet.</p>
- </section>
-
- {/* Mission + hors ligne */}
- <AnimatedSection className="bg-white py-20 lg:py-28" stagger>
- <div className="mx-auto grid max-w-7xl items-center gap-14 px-6 lg:grid-cols-2">
- <Illustration src={offlineFirst} alt="Un étudiant travaille sur UniFlow la nuit, sans connexion ; les données attendent la synchronisation" className="aspect-square lg:order-2" />
- <div className="space-y-6 lg:order-1">
- <ScrollFloat containerClassName="text-3xl font-black text-[#111827] lg:text-5xl" animationDuration={0.8} stagger={0.02}>
- Pourquoi UniFlow existe
- </ScrollFloat>
- <motion.p variants={fadeInUp} className="text-lg leading-relaxed text-[#4b5563]">
- Sur nos campus, l'information circule encore par affichage, par bouche-à-oreille et par groupes
- WhatsApp qui débordent. Un changement de salle se perd, une feuille de présence disparaît, un
- délégué passe ses soirées à recopier des notes. Et la connexion n'est jamais garantie.
- </motion.p>
- <motion.p variants={fadeInUp} className="text-lg leading-relaxed text-[#4b5563]">
- UniFlow part de là : <strong className="text-[#111827]">une seule source de vérité</strong> par
- université, des rôles vérifiés par le serveur, et des applications qui continuent de fonctionner
- quand le réseau tombe — les données consultées restent lisibles, les actions attendent leur tour
- et partent dès que possible.
- </motion.p>
- <motion.ul variants={fadeInUp} className="grid gap-3 sm:grid-cols-2">
- {[
- 'Session conservée jusqu\'à la déconnexion',
- 'Emplois du temps, UE et documents en cache local',
- 'Présences et messages mis en file hors ligne',
- 'Synchronisation en arrière-plan au retour du réseau',
- ].map((item) => (
- <li key={item} className="flex items-start gap-2.5 text-sm text-[#374151]">
- <span className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-[#f0fdfa] text-[#0d9488]">
- <WifiOff className="h-3 w-3" />
- </span>
- {item}
- </li>
- ))}
- </motion.ul>
- </div>
- </div>
- </AnimatedSection>
-
- {/* Ce que la plateforme fait */}
- <AnimatedSection className="bg-[#f9fafb] py-20 lg:py-28" stagger>
- <div className="mx-auto max-w-7xl px-6">
- <div className="mx-auto mb-14 max-w-3xl space-y-4 text-center">
- <ScrollFloat containerClassName="text-3xl font-black text-[#111827] lg:text-5xl" animationDuration={0.8} stagger={0.02}>
- Ce qu'UniFlow fait, concrètement
- </ScrollFloat>
- <motion.p variants={fadeInUp} className="text-lg text-[#6b7280]">
- Six piliers, présents sur les trois applications avec les mêmes données.
- </motion.p>
- </div>
- <motion.div variants={staggerContainer} className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
- {pillars.map((p) => {
- const Icon = p.icon
- return (
- <AnimatedItem key={p.title}>
- <motion.article
- whileHover={reduced ? undefined : { y: -6 }}
- className="group h-full rounded-3xl border border-[#e5e7eb] bg-white p-7 shadow-sm transition-shadow hover:shadow-xl hover:shadow-[#1e3a8a]/10"
- >
- <span className={`inline-grid h-14 w-14 place-items-center rounded-2xl bg-gradient-to-br ${p.color} text-white shadow-lg`}>
- <Icon className="h-6 w-6" />
- </span>
- <h3 className="mt-5 text-lg font-bold leading-snug text-[#111827]">{p.title}</h3>
- <p className="mt-2 text-sm leading-relaxed text-[#6b7280]">{p.desc}</p>
- </motion.article>
- </AnimatedItem>
- )
- })}
- </motion.div>
- </div>
- </AnimatedSection>
-
- {/* Comment ça marche */}
- <section className="bg-white py-20 lg:py-28">
- <div className="mx-auto max-w-7xl px-6">
- <div className="mx-auto mb-14 max-w-3xl text-center">
- <ScrollFloat containerClassName="text-3xl font-black text-[#111827] lg:text-5xl" animationDuration={0.8} stagger={0.02}>
- Comment ça marche
- </ScrollFloat>
- </div>
- <motion.ol
- variants={staggerContainer}
- initial="hidden"
- whileInView="visible"
- viewport={{ once: true, amount: 0.2 }}
- className="grid gap-10 lg:grid-cols-3"
- >
- {steps.map((s, i) => (
- <AnimatedItem key={s.title}>
- <li className="relative flex h-full flex-col">
- <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#eff3ff] to-[#f0fdfa] p-4">
- <img src={s.image} alt="" loading="lazy" decoding="async" className="mx-auto aspect-square w-full max-w-[320px] object-contain drop-shadow-xl" />
- <span className="absolute left-5 top-5 grid h-10 w-10 place-items-center rounded-full bg-[#1e3a8a] text-sm font-black text-white shadow-lg">
- {i + 1}
- </span>
- </div>
- <h3 className="mt-6 text-xl font-bold text-[#111827]">{s.title}</h3>
- <p className="mt-2 text-sm leading-relaxed text-[#6b7280]">{s.desc}</p>
- </li>
- </AnimatedItem>
- ))}
- </motion.ol>
- </div>
- </section>
-
- {/* Équipe + histoire */}
- <AnimatedSection className="bg-[#0f1f4d] py-20 text-white lg:py-28" stagger>
- <div className="mx-auto grid max-w-7xl items-center gap-14 px-6 lg:grid-cols-2">
- <div className="space-y-7">
- <div className="flex items-center gap-4">
- <img
- src={KERNEL_FORGE_LOGO_URL}
- alt={KERNEL_FORGE_LOGO_ALT}
- className="h-14 w-14 rounded-2xl bg-white/95 object-contain p-1.5"
- onError={(e) => {
- const t = e.currentTarget
- if (!t.dataset.fallback) { t.dataset.fallback = '1'; t.src = KERNEL_FORGE_LOGO_FALLBACK_URL }
- }}
- />
- <div>
- <p className="text-xs font-bold uppercase tracking-wider text-teal-200">La startup qui le fabrique</p>
- <h2 className="text-3xl font-black lg:text-4xl">KERNEL FORGE</h2>
- </div>
- </div>
- <motion.p variants={fadeInUp} className="text-lg leading-relaxed text-blue-100/90">
- KERNEL FORGE est une jeune startup technologique fondée par des étudiants en informatique de la
- Faculté des Sciences de l'Université de Yaoundé I. UniFlow est son premier produit : construit pour
- sa propre faculté d'abord — avec les vrais emplois du temps, les vraies UE et les vraies contraintes
- de réseau. L'ambition est plus large : devenir demain une entreprise de logiciel qui livre des
- projets pour des clients de tous secteurs, au Cameroun et à travers le monde.
- </motion.p>
- <motion.ol variants={fadeInUp} className="relative space-y-6 border-l border-white/15 pl-6">
- {timeline.map((t) => (
- <li key={t.title} className="relative">
- <span className="absolute -left-[31px] top-1.5 h-3 w-3 rounded-full bg-teal-300 ring-4 ring-[#0f1f4d]" />
- <p className="text-xs font-bold uppercase tracking-wider text-teal-200">{t.when}</p>
- <h3 className="mt-1 font-bold text-white">{t.title}</h3>
- <p className="mt-1 text-sm leading-relaxed text-blue-100/80">{t.desc}</p>
- </li>
- ))}
- </motion.ol>
- <motion.div variants={fadeInUp}>
- <Link
- to="/register"
- className="group inline-flex items-center gap-2 rounded-xl bg-white px-5 py-3 text-sm font-bold text-[#1e3a8a] transition hover:-translate-y-0.5"
- >
- <Heart className="h-4 w-4 text-rose-500" /> Rejoindre le campus numérique
- <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
- </Link>
- </motion.div>
- </div>
- <div className="space-y-8">
- <motion.div variants={fadeInUp} className="rounded-3xl border border-white/10 bg-white/5 p-5 ">
- <p className="mb-2 text-center text-[11px] font-black uppercase tracking-widest text-teal-200">Le fondateur et Uni</p>
- <MascotDialogue
- tone="dark"
- size={140}
- lines={[
- { who: 'archlord', text: 'UniFlow est né dans notre propre faculté : on a commencé par régler nos problèmes d’emploi du temps.', archlordPose: 'explain' },
- { who: 'uni', text: 'Et moi je suis arrivé pour guider les étudiants — même hors ligne, même un mois sans réseau.', uniPose: 'pointing' },
- { who: 'archlord', text: 'KERNEL FORGE est une startup : UniFlow est notre premier produit, pas le dernier. On veut livrer des projets partout dans le monde.', archlordPose: 'laptop' },
- { who: 'uni', text: 'Chaque chose en son temps : d’abord la rentrée de la Faculté des Sciences !', uniPose: 'graduate' },
- { who: 'archlord', text: 'Exactement. Et on construit ça avec vous : vos retours font le produit.', archlordPose: 'thumbs' },
- ]}
- />
- </motion.div>
- <Illustration src={teamLab} alt="L'équipe KERNEL FORGE travaille en laboratoire devant un tableau de bord UniFlow" className="aspect-[4/3]" />
- </div>
- </div>
- </AnimatedSection>
-
- {/* Technologies */}
- <AnimatedSection className="bg-white py-20 lg:py-28" stagger>
- <div className="mx-auto max-w-7xl px-6">
- <div className="mx-auto mb-14 max-w-3xl space-y-4 text-center">
- <ScrollFloat containerClassName="text-3xl font-black text-[#111827] lg:text-5xl" animationDuration={0.8} stagger={0.02}>
- Sous le capot
- </ScrollFloat>
- <motion.p variants={fadeInUp} className="text-lg text-[#6b7280]">
- Un seul backend pour trois applications, et aucune clé sensible dans les clients.
- </motion.p>
- </div>
- <motion.div variants={staggerContainer} className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
- {stack.map((s) => {
- const Icon = s.icon
- return (
- <AnimatedItem key={s.title}>
- <div className="h-full rounded-3xl border border-[#e5e7eb] bg-[#f9fafb] p-6">
- <div className="flex items-center gap-3">
- <span className={`grid h-11 w-11 place-items-center rounded-xl ${s.color}`}>
- <Icon className="h-5 w-5" />
- </span>
- <h3 className="text-lg font-bold text-[#111827]">{s.title}</h3>
- </div>
- <ul className="mt-4 flex flex-wrap gap-2">
- {s.items.map((item) => (
- <li key={item} className="rounded-full border border-[#e5e7eb] bg-white px-3 py-1 text-xs font-semibold text-[#374151]">
- {item}
- </li>
- ))}
- </ul>
- </div>
- </AnimatedItem>
- )
- })}
- </motion.div>
- </div>
- </AnimatedSection>
-
- {/* Appel : honnête sur l'état du projet */}
- <section className="relative overflow-hidden bg-gradient-to-br from-[#1e3a8a] via-[#2d4fa8] to-[#0d9488] py-24">
- <div className="relative mx-auto flex max-w-5xl flex-col items-center gap-10 px-6 lg:flex-row lg:items-end">
- <div className="hidden lg:block">
- <ArchlordAndUni size={230} />
- </div>
- <div className="flex-1 space-y-6 text-center lg:text-left">
- <span className="inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-1.5 text-xs font-bold uppercase tracking-wider text-white ring-1 ring-white/20">
- En développement actif · version 2026
- </span>
- <h2 className="text-4xl font-black leading-tight text-white lg:text-5xl">
- Votre faculté aussi peut y passer.
- </h2>
- <p className="text-lg leading-relaxed text-white/90">
- Les étudiants créent leur compte librement. Les administrations d'université obtiennent leur
- accès auprès de l'équipe, qui enregistre la structure académique avec elles. Écrivez-nous sur
- WhatsApp : c'est aussi par là que passe la facturation.
- </p>
- <div className="flex flex-wrap justify-center gap-3 lg:justify-start">
- <a
- href={CONTACT_WHATSAPP_URL}
- target="_blank"
- rel="noreferrer"
- className="group inline-flex items-center gap-2 rounded-xl bg-white px-7 py-4 text-base font-bold text-[#1e3a8a] shadow-2xl transition hover:-translate-y-0.5"
- >
- Parler à l'équipe sur WhatsApp
- <ArrowRight className="h-5 w-5 transition-transform group-hover:translate-x-1" />
- </a>
- <Link
- to="/pricing"
- className="inline-flex items-center gap-2 rounded-xl border-2 border-white/30 bg-white/10 px-7 py-4 text-base font-bold text-white transition hover:bg-white/20"
- >
- Voir les offres
- </Link>
- </div>
- </div>
- </div>
- </section>
-
- <LandingFooter />
- </div>
- )
+  return <div className="min-h-screen bg-white font-sans text-slate-900 dark:bg-[#0B1120] dark:text-slate-100">
+    <LandingNavbar />
+    <main>
+      <section className="relative overflow-hidden bg-gradient-to-br from-[#10224f] via-[#1E3A8A] to-[#0D625f] px-6 py-20 text-white sm:py-28">
+        <div className="mx-auto grid max-w-7xl items-center gap-12 lg:grid-cols-[1.05fr_.95fr]">
+          <div><span className="mwg-trim inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-2 text-xs font-bold uppercase tracking-widest text-teal-100"><GraduationCap className="h-4 w-4"/> KERNEL FORGE · {COVERAGE_LABEL}</span><h1 className="mwg-fluid-hero mt-7 max-w-3xl font-black tracking-tight">La vie de la faculté, <span className="text-teal-200">dans la poche de chacun.</span></h1><p className="mt-6 max-w-xl text-lg leading-8 text-blue-100">UniFlow relie l’administration, les enseignants, les délégués et les étudiants autour des mêmes informations : horaires, présences, devoirs et documents. Sur le web et mobile, même lorsque le réseau est incertain.</p><div className="mt-8 flex flex-wrap gap-3"><Link to="/register" className="mwg-trim inline-flex min-h-12 items-center gap-2 rounded-xl bg-white px-6 py-3 text-sm font-bold text-[#1E3A8A]">Créer un compte étudiant <ArrowRight className="h-4 w-4"/></Link><Link to="/presentation" className="mwg-trim inline-flex min-h-12 items-center rounded-xl border border-white/30 bg-white/10 px-6 py-3 text-sm font-bold text-white">Voir la présentation</Link></div><div className="mt-8 flex flex-wrap gap-2">{['Web', 'Android', 'Desktop'].map(label=><span key={label} className="mwg-trim rounded-full border border-white/20 bg-white/10 px-4 py-2 text-sm font-semibold">{label}</span>)}</div></div>
+          <div className="relative"><Illustration src={campusHero} alt="Étudiants sur un campus universitaire utilisant UniFlow" className="aspect-[16/11]"/><div className="absolute -bottom-8 -left-3 hidden sm:block"><ArchlordAndUni size={150}/></div></div>
+        </div>
+      </section>
+      <section className="mwg-defer border-b border-slate-200 bg-slate-50 px-6 py-16 dark:border-slate-800 dark:bg-[#0e1728]"><div className="mx-auto grid max-w-6xl gap-6 sm:grid-cols-3"><div><p className="text-sm font-bold uppercase tracking-widest text-[#0D9488]">Notre point de départ</p><p className="mt-3 text-2xl font-black">Les réalités du campus.</p></div><p className="leading-7 text-slate-600 dark:text-slate-300">Une information de salle qui se perd, des annonces éparpillées et des démarches répétitives compliquent le quotidien.</p><p className="leading-7 text-slate-600 dark:text-slate-300">UniFlow rassemble ces échanges et ressources dans un espace pensé pour les parcours universitaires d’ici.</p></div></section>
+      <section className="mwg-defer px-6 py-20 sm:py-24"><div className="mx-auto grid max-w-6xl items-center gap-12 lg:grid-cols-2"><Illustration src={offlineFirst} alt="Un étudiant consulte UniFlow hors ligne" className="aspect-square"/><div><span className="mwg-trim rounded-full bg-teal-50 px-3 py-1.5 text-xs font-bold uppercase tracking-widest text-[#0D9488] dark:bg-teal-950/60 dark:text-teal-200">Connecté quand c’est possible</span><h2 className="mt-5 text-3xl font-black tracking-tight sm:text-4xl">Conçu pour les connexions réelles.</h2><p className="mt-5 leading-7 text-slate-600 dark:text-slate-300">Sur le campus, l’accès au réseau peut varier. UniFlow garde les ressources utiles à portée de main et reprend la synchronisation lorsque la connexion revient.</p><ul className="mt-6 grid gap-3 sm:grid-cols-2">{['Ressources consultées disponibles localement','Actions préparées hors ligne','Synchronisation au retour du réseau','Un même espace sur vos appareils'].map(x=><li key={x} className="flex gap-3 text-sm leading-6 text-slate-700 dark:text-slate-200"><span className="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full bg-teal-50 text-[#0D9488] dark:bg-teal-950"><WifiOff className="h-3.5 w-3.5"/></span>{x}</li>)}</ul></div></div></section>
+      <section className="mwg-defer bg-slate-50 px-6 py-20 dark:bg-[#0e1728] sm:py-24"><div className="mx-auto max-w-6xl"><header className="mb-12 max-w-2xl"><span className="mwg-trim rounded-full bg-blue-100 px-3 py-1.5 text-xs font-bold uppercase tracking-widest text-[#1E3A8A] dark:bg-blue-950 dark:text-blue-200">Les piliers</span><h2 className="mt-5 text-3xl font-black sm:text-4xl">Les outils qui font avancer le campus.</h2><p className="mt-4 leading-7 text-slate-600 dark:text-slate-300">Une expérience articulée autour des usages quotidiens de la communauté.</p></header><div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{pillars.map(p=><article key={p.title} className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-[#111a2d]"><div className="grid h-16 w-16 place-items-center rounded-2xl bg-slate-50 dark:bg-slate-800"><img src={p.icon} alt="" aria-hidden="true" className="h-12 w-12 object-contain"/></div><h3 className="mt-5 text-lg font-extrabold">{p.title}</h3><p className="mt-2 text-sm leading-6 text-slate-600 dark:text-slate-300">{p.desc}</p></article>)}</div></div></section>
+      <section className="mwg-defer px-6 py-20 sm:py-24"><div className="mx-auto max-w-6xl"><header className="mb-12 max-w-2xl"><span className="mwg-trim rounded-full bg-amber-100 px-3 py-1.5 text-xs font-bold uppercase tracking-widest text-amber-800 dark:bg-amber-950/60 dark:text-amber-200">Premiers pas</span><h2 className="mt-5 text-3xl font-black sm:text-4xl">Du compte au travail en équipe.</h2></header><div className="grid gap-8 md:grid-cols-3">{steps.map((s,i)=><article key={s.title}><div className="relative rounded-3xl bg-gradient-to-br from-blue-50 to-teal-50 p-4 dark:from-slate-800 dark:to-teal-950"><img src={s.image} alt="" loading="lazy" decoding="async" className="mx-auto aspect-square w-full max-w-[320px] object-contain"/><span className="absolute left-5 top-5 grid h-10 w-10 place-items-center rounded-full bg-[#1E3A8A] font-bold text-white">{i+1}</span></div><h3 className="mt-5 text-lg font-extrabold">{s.title}</h3><p className="mt-2 text-sm leading-6 text-slate-600 dark:text-slate-300">{s.desc}</p></article>)}</div></div></section>
+      <section className="mwg-defer bg-[#10224f] px-6 py-20 text-white sm:py-24"><div className="mx-auto grid max-w-6xl items-center gap-12 lg:grid-cols-2"><div><p className="text-xs font-bold uppercase tracking-widest text-teal-200">Une initiative KERNEL FORGE</p><h2 className="mt-4 text-3xl font-black sm:text-4xl">Construit depuis la Faculté des Sciences.</h2><p className="mt-5 leading-7 text-blue-100">KERNEL FORGE est une startup technologique fondée par des étudiants en informatique de l’Université de Yaoundé I. UniFlow est né des usages et contraintes de leur propre campus, avec l’ambition d’accompagner davantage de communautés.</p><Link to="/teams" className="mwg-trim mt-7 inline-flex min-h-12 items-center gap-2 rounded-xl bg-white px-5 py-3 text-sm font-bold text-[#1E3A8A]">Découvrir l’équipe <ArrowRight className="h-4 w-4"/></Link></div><div className="space-y-6"><div className="rounded-3xl border border-white/15 bg-white/5 p-5"><p className="mb-3 text-center text-xs font-bold uppercase tracking-widest text-teal-200">Le fondateur et Uni</p><MascotDialogue tone="dark" size={140} lines={[{who:'archlord',text:'UniFlow est né dans notre faculté : on a commencé par régler nos problèmes du quotidien.',archlordPose:'explain'},{who:'uni',text:'Je suis là pour guider les étudiants, même quand le réseau est capricieux.',uniPose:'pointing'},{who:'archlord',text:'On construit le produit avec les retours de sa communauté.',archlordPose:'thumbs'}]}/></div><Illustration src={teamLab} alt="L'équipe KERNEL FORGE travaille sur UniFlow" className="aspect-[4/3]"/></div></div></section>
+      <section className="mwg-defer px-6 py-20 sm:py-24"><div className="mx-auto max-w-6xl"><header className="mb-12 max-w-2xl"><span className="mwg-trim rounded-full bg-teal-50 px-3 py-1.5 text-xs font-bold uppercase tracking-widest text-[#0D9488] dark:bg-teal-950 dark:text-teal-200">La technologie</span><h2 className="mt-5 text-3xl font-black sm:text-4xl">Sous le capot.</h2><p className="mt-4 leading-7 text-slate-600 dark:text-slate-300">Des clients adaptés à chaque appareil, appuyés par des services cloud sécurisés.</p></header><div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">{stack.map(s=><article key={s.title} className="rounded-3xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-[#111a2d]"><div className="flex items-center gap-3"><img src={s.icon} alt="" aria-hidden="true" className="h-12 w-12 object-contain"/><h3 className="font-extrabold">{s.title}</h3></div><ul className="mt-5 flex flex-wrap gap-2">{s.items.map(item=><li key={item} className="mwg-trim rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">{item}</li>)}</ul></article>)}</div></div></section>
+      <section className="mwg-defer bg-gradient-to-br from-[#1E3A8A] to-[#0D9488] px-6 py-20 text-white sm:py-24"><div className="mx-auto flex max-w-5xl flex-col items-center gap-8 text-center lg:flex-row lg:text-left"><div className="hidden lg:block"><ArchlordAndUni size={190}/></div><div className="flex-1"><span className="mwg-trim rounded-full bg-white/10 px-4 py-2 text-xs font-bold uppercase tracking-widest ring-1 ring-white/20">Une faculté après l’autre</span><h2 className="mt-5 text-3xl font-black sm:text-4xl">Votre campus peut rejoindre UniFlow.</h2><p className="mt-4 leading-7 text-white/90">Les étudiants peuvent créer leur compte. Les équipes universitaires peuvent échanger avec KERNEL FORGE pour préparer leur espace académique.</p><div className="mt-7 flex flex-wrap justify-center gap-3 lg:justify-start"><a href={CONTACT_WHATSAPP_URL} target="_blank" rel="noreferrer" className="mwg-trim inline-flex min-h-12 items-center gap-2 rounded-xl bg-white px-6 py-3 text-sm font-bold text-[#1E3A8A]">Parler à l’équipe <ArrowRight className="h-4 w-4"/></a><Link to="/pricing" className="mwg-trim inline-flex min-h-12 items-center gap-2 rounded-xl border border-white/30 px-6 py-3 text-sm font-bold"><Heart className="h-4 w-4"/> Voir les offres</Link></div></div></div></section>
+    </main><LandingFooter />
+  </div>
 }

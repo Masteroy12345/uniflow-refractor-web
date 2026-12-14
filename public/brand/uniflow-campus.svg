@@ -1,19 +1,14 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 80" role="img" aria-labelledby="title desc">
-  <title id="title">UniFlow</title>
-  <desc id="desc">Logo UniFlow Campus, avec un U fluide bleu et turquoise.</desc>
-  <defs>
-    <linearGradient id="flow" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#0D9488"/>
-      <stop offset="1" stop-color="#14B8A6"/>
-    </linearGradient>
-  </defs>
-  <g transform="translate(4 5)" fill="none" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M12 8v27c0 13.255 10.745 24 24 24s24-10.745 24-24V8" stroke="#1E3A8A" stroke-width="10"/>
-    <path d="M26 22v12a10 10 0 0 0 20 0V22" stroke="url(#flow)" stroke-width="8"/>
-    <path d="M31 14h10" stroke="#0D9488" stroke-width="6"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 96" role="img" aria-labelledby="title">
+  <title id="title">UniFlow by KERNEL FORGE</title>
+  <g transform="translate(8 8) scale(0.625)">
+    <rect x="4" y="4" width="120" height="120" rx="28" fill="#1E3A8A" stroke="#0F172A" stroke-width="5"/>
+    <path d="M24 80C38 89 54 91 64 100C74 91 90 89 104 80V92C90 100 76 102 68 110H60C52 102 38 100 24 92V80Z" fill="#0D9488"/>
+    <path d="M26 36C36 42 42 46 42 54V72C42 79 52 84 62 91V100C46 90 26 86 26 70V36Z" fill="#FFFFFF"/>
+    <path d="M102 36C92 42 86 46 86 54V72C86 79 76 84 66 91V100C82 90 102 86 102 70V36Z" fill="#FFFFFF"/>
+    <path d="M64 46L84 55L64 64L44 55L64 46Z" fill="#FFFFFF"/>
+    <path d="M52 62L64 67.5L76 62V70L64 76L52 70V62Z" fill="#FFFFFF"/>
+    <path d="M64 19C65.4 25.4 67.8 27.8 74 29.2C67.8 30.6 65.4 33 64 39.4C62.6 33 60.2 30.6 54 29.2C60.2 27.8 62.6 25.4 64 19Z" fill="#F59E0B"/>
   </g>
-  <text x="76" y="48" font-family="Inter, Avenir Next, Segoe UI, sans-serif" font-size="37" font-weight="750" letter-spacing="-1.5">
-    <tspan fill="#1E3A8A">Uni</tspan><tspan fill="#0D9488">Flow</tspan>
-  </text>
-  <text x="78" y="66" font-family="Inter, Avenir Next, Segoe UI, sans-serif" font-size="10.5" font-weight="600" letter-spacing="2.1" fill="#64748B">CAMPUS NUMÉRIQUE</text>
+  <text x="104" y="52" font-family="'Inter', system-ui, sans-serif" font-size="38" font-weight="800" letter-spacing="-0.03em" fill="#1E3A8A">Uni<tspan fill="#0D9488">Flow</tspan></text>
+  <text x="106" y="74" font-family="'Inter', system-ui, sans-serif" font-size="12" font-weight="700" letter-spacing="0.18em" fill="#475569">BY KERNEL FORGE</text>
 </svg>

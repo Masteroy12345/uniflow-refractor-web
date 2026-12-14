@@ -15,7 +15,7 @@ export const CONTACT_PHONE_DISPLAY = '+237 6 57 63 56 44'
 export const CONTACT_WHATSAPP_URL = `https://wa.me/${CONTACT_WHATSAPP_E164}`
 export const CONTACT_PHONE_URL = `tel:+${CONTACT_WHATSAPP_E164}`
 
-export const CONTACT_EMAIL_PRIMARY = 'ravelnghomsi@gmail.com'
+export const CONTACT_EMAIL_PRIMARY = 'ravelnghomsi@kernelforge.codes'
 export const CONTACT_EMAIL_SECONDARY = 'uniflow@kernelforge.codes'
 
 /** Groupe WhatsApp public de KERNEL FORGE (lien fourni par le propriétaire le 2026-09-21). */

@@ -47,8 +47,22 @@ function buildUserProfile(user: BackendUser | null): UserProfile {
     phone: user.phone, photoUrl: user.photoUrl,
   }
 }
-function profileToBackend(uid: string, profile: Awaited<ReturnType<typeof readCampusProfile>>): BackendUser {
-  if (!profile) return { id: uid, email: '', role: 'student', fullName: 'Profil campus absent', accountType: 'UNIVERSITY', status: 'profile-missing' }
+function profileToBackend(uid: string, profile: Awaited<ReturnType<typeof readCampusProfile>>, fallback?: { email?: string | null; displayName?: string | null; photoURL?: string | null }): BackendUser {
+  if (!profile) {
+    const rawName = (fallback?.displayName || '').trim()
+    const [firstName = '', ...rest] = rawName ? rawName.split(/\s+/) : []
+    return {
+      id: uid,
+      email: fallback?.email || '',
+      role: 'student',
+      fullName: rawName || 'Profil campus à compléter',
+      firstName,
+      lastName: rest.join(' '),
+      photoUrl: fallback?.photoURL || undefined,
+      accountType: 'UNIVERSITY',
+      status: 'profile-missing',
+    }
+  }
   return {
     id: uid, email: profile.email, role: profile.role, fullName: profile.displayName,
     firstName: profile.firstName, lastName: profile.lastName, accountType: 'UNIVERSITY', accountCategory: 'UNIVERSITY',
@@ -72,7 +86,7 @@ export function RoleProvider({ children }: { children: React.ReactNode }) {
       return watchCampusAuth((firebaseUser) => {
         if (!firebaseUser) { setAuthUser(null); setRoleState('student'); setIsSessionReady(true); return }
         void readCampusProfile(firebaseUser).then((profile) => {
-          const user = profileToBackend(firebaseUser.uid, profile)
+          const user = profileToBackend(firebaseUser.uid, profile, firebaseUser)
           if (!profile) user.email = firebaseUser.email || ''
           setAuthUser(user); setRoleState(mapRole(user.role)); setIsSessionReady(true)
           if (profile) window.dispatchEvent(new CustomEvent('uniflow:session-restored'))

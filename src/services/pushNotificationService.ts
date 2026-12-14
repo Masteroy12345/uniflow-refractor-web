@@ -72,14 +72,15 @@ class PushNotificationService {
 
   /** Ask the browser for a fresh service-worker script and app shell. */
   async update(): Promise<void> {
+    if (typeof navigator !== 'undefined' && !navigator.onLine) return
     if (!this.swRegistration) {
       await this.init()
     }
     try {
       await this.swRegistration?.update()
       this.swRegistration?.waiting?.postMessage({ type: 'SKIP_WAITING' })
-    } catch (error) {
-      console.warn('[UniFlow PWA] Update check failed:', error)
+    } catch {
+      // Ignore transient network / HTTP2 drops during background SW update checks.
     }
   }
 

@@ -92,24 +92,8 @@ self.addEventListener('activate', (event) => {
         // Ignore postMessage errors on closing tabs
       }
     }
-    warmRemainingAssets(cache, assets)
   })())
 })
-
-function warmRemainingAssets(cache, assets) {
-  // En économie de données, on se limite aux ressources déjà visitées.
-  if (self.navigator && self.navigator.connection && self.navigator.connection.saveData) return
-  ;(async () => {
-    for (const asset of assets) {
-      try {
-        if (await cache.match(asset.url)) continue
-        await cache.add(asset.url)
-      } catch {
-        // Réseau coupé pendant le réchauffage : les prochains passages reprendront.
-      }
-    }
-  })()
-}
 
 // Activate a waiting worker or clear caches on demand.
 self.addEventListener('message', (event) => {
@@ -148,7 +132,19 @@ async function cacheFirst(request, cache) {
   const cached = await cache.match(request)
   if (cached) return cached
   const response = await fetch(request)
-  if (response && response.status === 200 && response.type === 'basic') await cache.put(request, response.clone())
+  if (response && response.status === 200 && response.type === 'basic') {
+    await cache.put(request, response.clone())
+  } else if (response && response.status === 404 && request.url.includes('/assets/')) {
+    // Chunk d'un déploiement précédent : avertir les onglets pour rechargement propre.
+    const clients = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })
+    for (const client of clients) {
+      try {
+        client.postMessage({ type: 'UNIFLOW_STALE_CHUNK', url: request.url })
+      } catch {
+        // Ignore postMessage errors
+      }
+    }
+  }
   return response
 }
 
@@ -172,7 +168,15 @@ self.addEventListener('fetch', (event) => {
     const cache = await caches.open(CACHE_NAME)
     const isNavigation = event.request.mode === 'navigate'
     try {
-      if (url.pathname.startsWith('/assets/')) return await cacheFirst(event.request, cache)
+      const isStaticMedia =
+        url.pathname.startsWith('/assets/') ||
+        url.pathname.startsWith('/icons/') ||
+        url.pathname.startsWith('/logos/') ||
+        url.pathname.startsWith('/illustrations/') ||
+        url.pathname.startsWith('/mascot/') ||
+        url.pathname.startsWith('/mascots/') ||
+        url.pathname.startsWith('/team/')
+      if (isStaticMedia) return await cacheFirst(event.request, cache)
       return await networkFirst(event.request, cache, isNavigation)
     } catch {
       const isHtmlRequest = isNavigation || (event.request.headers.get('accept') || '').includes('text/html')

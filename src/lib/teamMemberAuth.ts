@@ -15,12 +15,19 @@ export const CREATOR_REMEMBER_PROMPT_KEY = 'uniflow_creator_prompt_dismissed'
 
 export type CreatorInterfaceMode = 'standard' | 'member'
 
+const CREATOR_EMAIL_ALIASES: Record<string, string> = {
+  'ravelnghomsi@gmail.com': 'ravel',
+  'ravelnghomsi@kernelforge.codes': 'ravel',
+  'kernel@forge.codes': 'ravel',
+}
+
 /**
  * Liste des e-mails des bâtisseurs de KERNEL FORGE ayant créé le projet.
  */
-export const CREATOR_EMAILS = new Set(
-  DEFAULT_TEAM_ROSTER.map((m) => m.email.toLowerCase().trim()).filter(Boolean)
-)
+export const CREATOR_EMAILS = new Set([
+  ...DEFAULT_TEAM_ROSTER.map((m) => (m.email ?? '').toLowerCase().trim()).filter(Boolean),
+  ...Object.keys(CREATOR_EMAIL_ALIASES),
+])
 
 /**
  * Vérifie si l'utilisateur connecté est reconnu comme l'un des membres
@@ -78,10 +85,15 @@ export function getMatchedTeamMember<T extends TeamMemberLike = CreatorMemberLik
   const name = ('name' in user ? user.name : user.fullName || '') || ''
   const candidatePool = roster.length > 0 ? roster : (DEFAULT_TEAM_ROSTER as unknown as T[])
 
-  // 1. Recherche par e-mail
+  // 1. Recherche par e-mail (direct ou alias connu)
   if (email) {
     const byEmail = candidatePool.find((m) => (m.email || '').toLowerCase().trim() === email)
     if (byEmail) return byEmail
+    const aliasSlug = CREATOR_EMAIL_ALIASES[email]
+    if (aliasSlug) {
+      const byAlias = candidatePool.find((m) => m.slug === aliasSlug)
+      if (byAlias) return byAlias
+    }
   }
 
   // 2. Recherche par nom

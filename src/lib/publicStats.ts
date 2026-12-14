@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { executeService } from './appwrite'
+import { executeService, isLegacyAppwriteEnabled } from './appwrite'
 
 /** Chiffres publics du service `/public-stats` : des totaux, jamais de ligne brute. */
 export type PublicStats = {
@@ -49,6 +49,7 @@ export function usePublicStats() {
   return useQuery({
     queryKey: ['public-stats'],
     queryFn: fetchPublicStats,
+    enabled: isLegacyAppwriteEnabled,
     staleTime: 5 * 60_000,
     placeholderData: () => readCachedStats(typeof window === 'undefined' ? undefined : window.localStorage) ?? undefined,
     retry: 1,
