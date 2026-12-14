@@ -26,8 +26,8 @@ import {
 } from 'firebase/firestore'
 import { getFirebaseWebServices } from './firebaseWeb'
 import {
+  buildActiveStudentProfile,
   buildCampusQueryPlan,
-  buildPendingStudentProfile,
   dashboardModulesForRole,
   normalizeCampusRole,
   type CampusRole,
@@ -106,8 +106,8 @@ export async function loginWithGoogleCampus(): Promise<{ user: User; profile: Ca
 }
 
 /**
- * Enregistre le profil étudiant (`status: pending`, `role: student`) après une
- * authentification directe Google lorsque `users/{uid}` n'existe pas encore.
+ * Enregistre et active immédiatement le profil étudiant (`status: active`, `role: student`)
+ * après une authentification directe Google lorsque `users/{uid}` n'existe pas encore.
  */
 export async function completeGoogleCampusProfile(input: {
   firstName: string
@@ -125,7 +125,7 @@ export async function completeGoogleCampusProfile(input: {
     throw new Error('Session Google expirée. Reconnectez-vous avec Google pour finaliser votre profil.')
   }
   const email = currentUser.email || ''
-  const profile = buildPendingStudentProfile(currentUser.uid, { ...input, email })
+  const profile = buildActiveStudentProfile(currentUser.uid, { ...input, email })
   const fullProfile: CampusProfile = {
     ...profile,
     phone: (input.phone || '').trim(),
@@ -147,7 +147,7 @@ export async function registerCampus(input: {
   const { auth, firestore } = getFirebaseWebServices()
   const credential = await createUserWithEmailAndPassword(auth, input.email.trim(), input.password)
   try {
-    const profile = buildPendingStudentProfile(credential.user.uid, { ...input, email: credential.user.email || input.email })
+    const profile = buildActiveStudentProfile(credential.user.uid, { ...input, email: credential.user.email || input.email })
     await updateProfile(credential.user, { displayName: profile.displayName })
     await setDoc(doc(firestore, 'users', credential.user.uid), {
       ...profile,
@@ -178,7 +178,12 @@ export async function completeCampusPasswordReset(code: string, newPassword: str
 
 export async function listCampusRows(collectionName: string, profile: CampusProfile, constraints: QueryConstraint[] = []): Promise<CampusRow[]> {
   const { firestore } = getFirebaseWebServices()
-  const pageLimit = collectionName === 'academic_schedules' || collectionName === 'academic_courses' ? 700 : 100
+  const pageLimit =
+    collectionName === 'academic_schedules' || collectionName === 'academic_courses'
+      ? 2500
+      : collectionName === 'classrooms'
+        ? 250
+        : 100
   const snapshot = await getDocs(query(collection(firestore, collectionName), ...constraints, limit(pageLimit)))
   return snapshot.docs.map((item) => ({ id: item.id, ...item.data() }))
 }

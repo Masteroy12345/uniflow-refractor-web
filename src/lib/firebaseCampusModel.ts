@@ -3,9 +3,10 @@ export type StudentSignupInput = {
   email: string; firstName: string; lastName: string; universityId: string;
   facultyId: string; programId: string; level: string; studentNumber: string
 }
-export type PendingStudentProfile = StudentSignupInput & {
-  uid: string; displayName: string; role: 'student'; status: 'pending'
+export type StudentProfileDraft = StudentSignupInput & {
+  uid: string; displayName: string; role: 'student'; status: 'active' | 'pending'
 }
+export type PendingStudentProfile = StudentProfileDraft
 export type CampusQueryFilter = { field: string; op: '=='; value: string | boolean }
 export type CampusQueryPlan = { collection: string; filters: CampusQueryFilter[] }
 export type CampusProfileScope = {
@@ -24,7 +25,7 @@ export function isCampusStaffRole(role: CampusRole): boolean {
   return role === 'teacher' || role === 'delegate' || role === 'admin'
 }
 
-export function buildPendingStudentProfile(uid: string, input: StudentSignupInput): PendingStudentProfile {
+export function buildActiveStudentProfile(uid: string, input: StudentSignupInput): StudentProfileDraft {
   return {
     uid,
     email: input.email.trim(),
@@ -37,9 +38,11 @@ export function buildPendingStudentProfile(uid: string, input: StudentSignupInpu
     level: input.level.trim(),
     studentNumber: input.studentNumber.trim(),
     role: 'student',
-    status: 'pending',
+    status: 'active',
   }
 }
+
+export const buildPendingStudentProfile = buildActiveStudentProfile
 
 /**
  * Construit le plan de requête Firestore aligné avec `firestore.rules`.
