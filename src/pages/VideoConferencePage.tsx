@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   Video,
   VideoOff,
@@ -31,6 +31,18 @@ import {
   Check,
 } from 'lucide-react'
 import { QRCodeSVG } from 'qrcode.react'
+import { useUserRole } from '../utils/userRole'
+import {
+  createVisioJoinLinks,
+  createVisioRoom,
+  fetchVisioRooms,
+  normalizeVisioRoomId,
+} from '../services/visioConfig'
+import {
+  useVisioRoom,
+  type VisioRemoteChatMessage,
+  type VisioRemotePoll,
+} from '../services/useVisioRoom'
 
 interface Participant {
   id: string
@@ -164,34 +176,34 @@ const INITIAL_PARTICIPANTS: Participant[] = [
 
 const INITIAL_SESSIONS: CourseSession[] = [
   {
-    id: 's1',
+    id: 'INF301-IA',
     code: 'INF301',
-    title: 'Architecture Distribuée & Systèmes Tolérants aux Pannes',
-    teacher: 'Pr. Jean-Paul Ndiaye',
-    room: 'Amphi 500 · Réseau Local UY1',
-    mode: 'LAN',
+    title: 'INF 301 · Intelligence Artificielle & Génie Logiciel',
+    teacher: 'Dr. Tchoupo',
+    room: 'Cloud WebRTC · visio.plastitrace.site',
+    mode: 'CLOUD',
     time: 'En direct · 08:00 - 10:00',
     status: 'LIVE',
     participantsCount: 68,
   },
   {
-    id: 's2',
-    code: 'INF304',
-    title: 'Intelligence Artificielle & Apprentissage Automatique',
-    teacher: 'Dr. Thomas Ewondo',
-    room: 'Cloud WebRTC · Hybride',
+    id: 'INF204-AMPHI',
+    code: 'INF204',
+    title: 'INF 204 · Architecture des Systèmes & Réseaux',
+    teacher: 'Pr. Mvondo',
+    room: 'Cloud WebRTC · Amphi 500 UY1',
     mode: 'CLOUD',
-    time: 'Aujourd’hui · 13:30 - 15:30',
-    status: 'UPCOMING',
+    time: 'En direct · 13:30 - 15:30',
+    status: 'LIVE',
     participantsCount: 42,
   },
   {
-    id: 's3',
-    code: 'MAT205',
-    title: 'Analyse Numérique & Optimisation',
-    teacher: 'Pr. Hélène Ngo Mback',
-    room: 'Salle S008 · LiveKit LAN',
-    mode: 'LAN',
+    id: 'MAT102-TD',
+    code: 'MAT102',
+    title: 'MAT 102 · Algèbre Linéaire & Groupes (TD)',
+    teacher: 'Dr. Ngono',
+    room: 'Salle S008 · Cloud & LAN',
+    mode: 'CLOUD',
     time: 'Demain · 10:00 - 12:00',
     status: 'UPCOMING',
     participantsCount: 85,
@@ -199,17 +211,22 @@ const INITIAL_SESSIONS: CourseSession[] = [
 ]
 
 export default function VideoConferencePage() {
-  const [networkMode, setNetworkMode] = useState<'CLOUD' | 'LAN'>('LAN')
+  const { currentUser, currentRole } = useUserRole()
+  const [networkMode, setNetworkMode] = useState<'CLOUD' | 'LAN'>('CLOUD')
+  const [lanHost, setLanHost] = useState('192.168.1.100:8088')
   const [sessions, setSessions] = useState<CourseSession[]>(INITIAL_SESSIONS)
   const [activeSession, setActiveSession] = useState<CourseSession>(INITIAL_SESSIONS[0])
   const [inCall, setInCall] = useState(true)
 
   // Controls
   const [micEnabled, setMicEnabled] = useState(true)
-  const [camEnabled, setCamEnabled] = useState(true)
+  const [camEnabled, setCamEnabled] = useState(false)
+  const [localStream, setLocalStream] = useState<MediaStream | null>(null)
+  const localVideoRef = useRef<HTMLVideoElement | null>(null)
+  const screenStreamRef = useRef<MediaStream | null>(null)
   const [screenSharing, setScreenSharing] = useState(false)
   const [handRaised, setHandRaised] = useState(false)
-  const [isRecording, setIsRecording] = useState(true)
+  const [isRecording, setIsRecording] = useState(false)
   const [attendanceModalOpen, setAttendanceModalOpen] = useState(false)
   const [createModalOpen, setCreateModalOpen] = useState(false)
   const [shareModalOpen, setShareModalOpen] = useState(false)
@@ -260,34 +277,225 @@ export default function VideoConferencePage() {
   // New session form
   const [newCode, setNewCode] = useState('INF308')
   const [newTitle, setNewTitle] = useState('Sécurité des Réseaux & Cryptographie')
-  const [newRoom, setNewRoom] = useState('Amphi 250 · LiveKit LAN')
-  const [newTime, setNewTime] = useState('Vendredi · 14:00 - 16:00')
-  const [newMode, setNewMode] = useState<'CLOUD' | 'LAN'>('LAN')
+  const [newRoom, setNewRoom] = useState('Cloud WebRTC · UY1')
+  const [newTime, setNewTime] = useState('En direct')
+  const [newMode, setNewMode] = useState<'CLOUD' | 'LAN'>('CLOUD')
 
   const triggerToast = (msg: string) => {
     setToastMsg(msg)
     setTimeout(() => setToastMsg(null), 3500)
   }
 
+  // Load live rooms from https://visio.plastitrace.site/api/rooms
+  useEffect(() => {
+    let mounted = true
+    fetchVisioRooms()
+      .then((remoteRooms) => {
+        if (!mounted || remoteRooms.length === 0) return
+        setSessions((prev) => {
+          const existingIds = new Set(prev.map((s) => s.id))
+          const mapped: CourseSession[] = remoteRooms
+            .filter((r) => !existingIds.has(r.id))
+            .map((r) => ({
+              id: r.id,
+              code: r.courseCode || r.id,
+              title: r.title,
+              teacher: r.hostName || 'Campus UY1',
+              room: 'Cloud WebRTC · visio.plastitrace.site',
+              mode: 'CLOUD',
+              time: r.isLive ? 'En direct maintenant' : 'Salle prête',
+              status: 'LIVE',
+              participantsCount: Math.max(1, r.participantCount),
+            }))
+          return [...prev, ...mapped]
+        })
+      })
+      .catch(() => {})
+    return () => {
+      mounted = false
+    }
+  }, [])
+
+  // Local media capture for live WebRTC call
+  useEffect(() => {
+    if (!inCall) return
+    let active = true
+    let streamRefLocal: MediaStream | null = null
+    if (!navigator.mediaDevices?.getUserMedia) return
+    navigator.mediaDevices
+      .getUserMedia({ audio: true, video: camEnabled })
+      .then((stream) => {
+        if (!active) {
+          stream.getTracks().forEach((t) => t.stop())
+          return
+        }
+        stream.getAudioTracks().forEach((t) => (t.enabled = micEnabled))
+        stream.getVideoTracks().forEach((t) => (t.enabled = camEnabled))
+        streamRefLocal = stream
+        setLocalStream(stream)
+      })
+      .catch(() => {
+        // Fallback audio-only if camera unavailable
+        navigator.mediaDevices
+          .getUserMedia({ audio: true, video: false })
+          .then((audioOnly) => {
+            if (!active) {
+              audioOnly.getTracks().forEach((t) => t.stop())
+              return
+            }
+            audioOnly.getAudioTracks().forEach((t) => (t.enabled = micEnabled))
+            streamRefLocal = audioOnly
+            setLocalStream(audioOnly)
+            setCamEnabled(false)
+          })
+          .catch(() => {})
+      })
+
+    return () => {
+      active = false
+      if (streamRefLocal) {
+        streamRefLocal.getTracks().forEach((t) => t.stop())
+      }
+      setLocalStream(null)
+    }
+  }, [inCall, camEnabled])
+
+  useEffect(() => {
+    if (localStream) {
+      localStream.getAudioTracks().forEach((t) => (t.enabled = micEnabled))
+    }
+  }, [micEnabled, localStream])
+
+  useEffect(() => {
+    if (localVideoRef.current) {
+      localVideoRef.current.srcObject =
+        screenSharing && screenStreamRef.current ? screenStreamRef.current : localStream
+    }
+  }, [localStream, screenSharing])
+
+  const localDisplayName = currentUser.name !== 'Utilisateur non connecté' ? currentUser.name : 'Participant UY1'
+
+  const handleWsHistory = (history: VisioRemoteChatMessage[]) => {
+    if (!history.length) return
+    setChatMessages(
+      history.map((m) => ({
+        id: m.id,
+        sender: m.senderName,
+        role: (m.senderRole || 'CAMPUS').toUpperCase(),
+        time: m.time,
+        text: m.text,
+      }))
+    )
+  }
+
+  const handleWsChat = (m: VisioRemoteChatMessage) => {
+    setChatMessages((prev) => {
+      if (prev.some((existing) => existing.id === m.id)) return prev
+      return [
+        ...prev,
+        {
+          id: m.id,
+          sender: m.senderName,
+          role: (m.senderRole || 'CAMPUS').toUpperCase(),
+          time: m.time,
+          text: m.text,
+        },
+      ]
+    })
+  }
+
+  const handleWsPolls = (remotePolls: VisioRemotePoll[]) => {
+    if (!remotePolls.length) return
+    setPolls(
+      remotePolls.map((rp) => ({
+        id: rp.id,
+        question: rp.question,
+        options: rp.options.map((o) => ({ label: o.label, votes: o.votes })),
+        totalVotes: rp.options.reduce((sum, o) => sum + o.votes, 0),
+      }))
+    )
+  }
+
+  const { connectionState, remotePeers, sendChat, replaceVideoTrack, votePoll } = useVisioRoom({
+    enabled: inCall,
+    roomId: activeSession.id,
+    localName: localDisplayName,
+    localRole: currentRole || 'student',
+    platform: 'web',
+    lanServer: networkMode === 'LAN' ? lanHost : undefined,
+    localStream,
+    micOn: micEnabled,
+    camOn: camEnabled,
+    handRaised,
+    screenSharing,
+    onWelcomeHistory: handleWsHistory,
+    onChatMessage: handleWsChat,
+    onPollsSync: handleWsPolls,
+  })
+
+  const liveParticipants: Participant[] = [
+    ...remotePeers.map((rp, idx) => {
+      const roleUpper = rp.role.toUpperCase()
+      const mappedRole: Participant['role'] = roleUpper.includes('TEACH') || roleUpper.includes('ENSEIGN')
+        ? 'ENSEIGNANT'
+        : roleUpper.includes('DELEG')
+          ? 'DÉLÉGUÉ'
+          : 'ÉTUDIANT'
+      const initials = rp.name
+        .split(/\s+/)
+        .filter(Boolean)
+        .slice(0, 2)
+        .map((s) => s.charAt(0).toUpperCase())
+        .join('') || 'UF'
+      const palettes = [
+        'from-[#1E3A8A] to-blue-700',
+        'from-[#0D9488] to-teal-700',
+        'from-indigo-600 to-violet-700',
+      ]
+      return {
+        id: rp.id,
+        name: rp.name,
+        matricule: rp.platform?.toUpperCase() || 'WSS-LIVE',
+        role: mappedRole,
+        avatarBg: palettes[idx % palettes.length],
+        initials,
+        micOn: rp.micOn,
+        camOn: rp.camOn,
+        handRaised: rp.handRaised,
+        speaking: false,
+        attendanceStatus: 'PRÉSENT (Auto 100%)' as const,
+        joinedAt: 'En ligne',
+      }
+    }),
+    ...participants,
+  ]
+
+  const shareLinks = createVisioJoinLinks(activeSession.id)
+
   const handleSendChat = (e: React.FormEvent) => {
     e.preventDefault()
-    if (!chatInput.trim()) return
-    const now = new Date()
-    const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`
-    setChatMessages((prev) => [
-      ...prev,
-      {
-        id: `m-${Date.now()}`,
-        sender: 'Vous',
-        role: 'DÉLÉGUÉ',
-        time: timeStr,
-        text: chatInput.trim(),
-      },
-    ])
+    const trimmed = chatInput.trim()
+    if (!trimmed) return
+    const sent = sendChat(trimmed)
     setChatInput('')
+    if (!sent) {
+      const now = new Date()
+      const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`
+      setChatMessages((prev) => [
+        ...prev,
+        {
+          id: `m-${Date.now()}`,
+          sender: localDisplayName,
+          role: currentUser.roleLabel || 'CAMPUS',
+          time: timeStr,
+          text: trimmed,
+        },
+      ])
+    }
   }
 
   const handleVote = (pollId: string, optionIdx: number) => {
+    votePoll(pollId, `opt_${optionIdx}`)
     setPolls((prev) =>
       prev.map((p) => {
         if (p.id !== pollId || p.userVoted !== undefined) return p
@@ -305,25 +513,32 @@ export default function VideoConferencePage() {
     triggerToast('Vote enregistré en temps réel !')
   }
 
-  const handleCreateSession = (e: React.FormEvent) => {
+  const handleCreateSession = async (e: React.FormEvent) => {
     e.preventDefault()
+    const cleanId = normalizeVisioRoomId(newCode || `UY1-${Date.now()}`)
+    const remoteCreated = await createVisioRoom({
+      roomId: cleanId,
+      title: newTitle.trim() || `Cours ${cleanId}`,
+      courseCode: newCode.trim() || cleanId,
+      hostName: localDisplayName,
+    }).catch(() => null)
     const created: CourseSession = {
-      id: `s-${Date.now()}`,
-      code: newCode.trim() || 'INF300',
+      id: remoteCreated?.id || cleanId,
+      code: newCode.trim() || cleanId,
       title: newTitle.trim() || 'Nouvelle séance magistrale',
-      teacher: 'Pr. Jean-Paul Ndiaye',
-      room: newRoom.trim() || 'Amphi 500',
+      teacher: localDisplayName,
+      room: newRoom.trim() || 'Cloud WebRTC · visio.plastitrace.site',
       mode: newMode,
       time: newTime.trim() || 'En direct',
       status: 'LIVE',
       participantsCount: 1,
     }
-    setSessions((prev) => [created, ...prev])
+    setSessions((prev) => [created, ...prev.filter((s) => s.id !== created.id)])
     setActiveSession(created)
     setNetworkMode(created.mode)
     setInCall(true)
     setCreateModalOpen(false)
-    triggerToast(`Conférence "${created.code} — ${created.title}" démarrée !`)
+    triggerToast(`Conférence "${created.code} — ${created.title}" démarrée sur visio.plastitrace.site !`)
   }
 
   return (
@@ -479,11 +694,26 @@ export default function VideoConferencePage() {
                   className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold ${
                     networkMode === 'LAN'
                       ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
-                      : 'bg-teal-500/20 text-teal-300 border border-teal-500/30'
+                      : connectionState === 'connected'
+                        ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
+                        : 'bg-teal-500/20 text-teal-300 border border-teal-500/30'
                   }`}
                 >
-                  {networkMode === 'LAN' ? 'Serveur Local LiveKit · 2 ms' : 'Cloud WebRTC · HD 720p'}
+                  {networkMode === 'LAN'
+                    ? `Relais LAN (${lanHost})`
+                    : connectionState === 'connected'
+                      ? 'Cloud WSS Connecté · visio.plastitrace.site'
+                      : 'Cloud WebRTC · Connexion...'}
                 </span>
+                {networkMode === 'LAN' && (
+                  <input
+                    type="text"
+                    value={lanHost}
+                    onChange={(e) => setLanHost(e.target.value)}
+                    aria-label="Adresse serveur LAN"
+                    className="w-36 rounded-lg border border-amber-500/40 bg-slate-950 px-2 py-1 text-[11px] font-mono text-amber-200"
+                  />
+                )}
                 <button
                   type="button"
                   onClick={() => setShareModalOpen(true)}
@@ -521,46 +751,27 @@ export default function VideoConferencePage() {
               </div>
 
               {/* Center Stage Visual */}
-              {screenSharing ? (
-                <div className="my-4 mx-auto w-full max-w-2xl rounded-2xl bg-slate-950/90 border border-teal-500/40 p-5 shadow-2xl">
-                  <div className="flex items-center justify-between border-b border-slate-800 pb-2.5">
-                    <span className="text-xs font-black uppercase tracking-wider text-[#0D9488]">
-                      Slide 14 / 32 · Algorithme de Consensus Distribué Raft
-                    </span>
-                    <span className="text-[11px] font-mono text-slate-400">INF301_Chap4_UY1.pdf</span>
-                  </div>
-                  <div className="mt-3 grid gap-3 sm:grid-cols-3 text-left">
-                    <div className="rounded-xl bg-slate-900 p-3 border border-slate-800">
-                      <p className="text-xs font-black text-amber-400">1. Leader Election</p>
-                      <p className="mt-1 text-[11px] text-slate-300">
-                        Un nœud Candidat demande les votes après expiration du Heartbeat Timeout (150-300ms).
-                      </p>
-                    </div>
-                    <div className="rounded-xl bg-slate-900 p-3 border border-slate-800">
-                      <p className="text-xs font-black text-teal-400">2. Log Replication</p>
-                      <p className="mt-1 text-[11px] text-slate-300">
-                        Le Leader journalise chaque commande et réplique via RPC AppendEntries.
-                      </p>
-                    </div>
-                    <div className="rounded-xl bg-slate-900 p-3 border border-slate-800">
-                      <p className="text-xs font-black text-blue-400">3. Safety Quorum</p>
-                      <p className="mt-1 text-[11px] text-slate-300">
-                        Validation dès que N/2 + 1 nœuds de la grappe ont confirmé l’écriture.
-                      </p>
-                    </div>
-                  </div>
+              {screenSharing || (camEnabled && localStream && localStream.getVideoTracks().length > 0) ? (
+                <div className="my-2 mx-auto w-full max-w-3xl overflow-hidden rounded-2xl bg-slate-950/90 border border-teal-500/40 shadow-2xl">
+                  <video
+                    ref={localVideoRef}
+                    autoPlay
+                    playsInline
+                    muted
+                    className={`w-full max-h-[300px] object-cover ${screenSharing ? '' : 'scale-x-[-1]'}`}
+                  />
                 </div>
               ) : (
                 <div className="my-6 flex flex-col items-center justify-center text-center">
                   <div className="relative flex h-24 w-24 items-center justify-center rounded-full bg-gradient-to-br from-[#1E3A8A] to-[#0D9488] text-2xl font-black text-white ring-4 ring-teal-400/60 shadow-xl">
-                    JN
+                    {localDisplayName.slice(0, 2).toUpperCase()}
                     <span className="absolute -bottom-1 -right-1 flex h-7 w-7 items-center justify-center rounded-full bg-emerald-500 text-slate-950 shadow">
                       <Volume2 className="h-4 w-4" />
                     </span>
                   </div>
-                  <h3 className="mt-3 text-base font-black text-white">Pr. Jean-Paul Ndiaye</h3>
+                  <h3 className="mt-3 text-base font-black text-white">{activeSession.teacher}</h3>
                   <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-amber-500/20 border border-amber-400/40 px-3 py-0.5 text-[11px] font-extrabold text-amber-300">
-                    ENSEIGNANT · Département Informatique UY1
+                    {activeSession.code} · {remotePeers.length} pair{remotePeers.length > 1 ? 's' : ''} en direct sur visio.plastitrace.site
                   </span>
                 </div>
               )}
@@ -568,15 +779,35 @@ export default function VideoConferencePage() {
               {/* Live Caption Bar */}
               <div className="flex items-center justify-between rounded-xl bg-slate-950/75 px-4 py-2.5 text-xs text-slate-200 border border-slate-800">
                 <p className="truncate">
-                  <span className="font-bold text-teal-400">Sous-titrage IA (Sentinelle) :</span> « Lorsqu’une partition survient entre deux sous-réseaux du campus, le quorum majoritaire maintient la cohérence… »
+                  <span className="font-bold text-teal-400">Signalisation WebRTC :</span>{' '}
+                  {connectionState === 'connected'
+                    ? `Connecté à la salle ${activeSession.id} sur visio.plastitrace.site`
+                    : `Canal ${activeSession.id} (${networkMode})`}
                 </p>
-                <span className="ml-3 shrink-0 text-[10px] font-bold uppercase text-slate-400">FR · Auto</span>
+                <span className="ml-3 shrink-0 text-[10px] font-bold uppercase text-slate-400">HD · WSS</span>
               </div>
             </div>
 
+            {/* Hidden remote audio playback + Live Remote Video Tiles */}
+            {remotePeers.map((rp) =>
+              rp.stream ? (
+                <video
+                  key={`stream-${rp.id}`}
+                  ref={(el) => {
+                    if (el && rp.stream && el.srcObject !== rp.stream) {
+                      el.srcObject = rp.stream
+                    }
+                  }}
+                  autoPlay
+                  playsInline
+                  className={rp.camOn ? 'w-full max-h-48 rounded-2xl object-cover border border-teal-500/40' : 'hidden'}
+                />
+              ) : null
+            )}
+
             {/* Participant Video Grid */}
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-6">
-              {participants.map((p) => (
+              {liveParticipants.map((p) => (
                 <div
                   key={p.id}
                   className={`relative flex flex-col items-center justify-between rounded-2xl bg-slate-900/90 p-3 border transition-all ${
@@ -656,9 +887,32 @@ export default function VideoConferencePage() {
 
               <button
                 type="button"
-                onClick={() => {
-                  setScreenSharing((v) => !v)
-                  triggerToast(!screenSharing ? 'Partage d’écran démarré' : 'Partage d’écran arrêté')
+                onClick={async () => {
+                  if (!screenSharing) {
+                    try {
+                      const sStream = await navigator.mediaDevices.getDisplayMedia({ video: true })
+                      const track = sStream.getVideoTracks()[0]
+                      screenStreamRef.current = sStream
+                      replaceVideoTrack(track || null)
+                      setScreenSharing(true)
+                      triggerToast('Partage d’écran démarré')
+                      if (track) {
+                        track.onended = () => {
+                          screenStreamRef.current = null
+                          replaceVideoTrack(localStream?.getVideoTracks()[0] || null)
+                          setScreenSharing(false)
+                        }
+                      }
+                    } catch (_) {}
+                  } else {
+                    if (screenStreamRef.current) {
+                      screenStreamRef.current.getTracks().forEach((t) => t.stop())
+                      screenStreamRef.current = null
+                    }
+                    replaceVideoTrack(localStream?.getVideoTracks()[0] || null)
+                    setScreenSharing(false)
+                    triggerToast('Partage d’écran arrêté')
+                  }
                 }}
                 className={`flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-extrabold transition-all ${
                   screenSharing
@@ -730,7 +984,7 @@ export default function VideoConferencePage() {
             {/* Tabs Header */}
             <div className="grid grid-cols-4 border-b border-slate-200 bg-slate-50 p-1.5 gap-1">
               {[
-                { id: 'participants', label: 'Participants', icon: Users, badge: participants.length },
+                { id: 'participants', label: 'Participants', icon: Users, badge: liveParticipants.length },
                 { id: 'chat', label: 'Chat', icon: MessageSquare, badge: chatMessages.length },
                 { id: 'polls', label: 'Sondages', icon: HelpCircle, badge: polls.length },
                 { id: 'resources', label: 'Supports', icon: FolderOpen, badge: 3 },
@@ -773,7 +1027,7 @@ export default function VideoConferencePage() {
                 </div>
 
                 <div className="space-y-2">
-                  {participants.map((p) => (
+                  {liveParticipants.map((p) => (
                     <div
                       key={p.id}
                       className="flex items-center justify-between rounded-2xl border border-slate-200 p-3 hover:bg-slate-50"
@@ -1130,7 +1384,7 @@ export default function VideoConferencePage() {
             {/* QR Code */}
             <div className="mt-5 flex flex-col items-center justify-center rounded-2xl bg-white p-4">
               <QRCodeSVG
-                value={`${window.location.origin}/#/visio?room=${encodeURIComponent(activeSession.id)}`}
+                value={shareLinks.portalGuestUrl}
                 size={180}
                 level="M"
                 includeMargin
@@ -1146,15 +1400,13 @@ export default function VideoConferencePage() {
               <input
                 type="text"
                 readOnly
-                value={`${window.location.origin}/#/visio?room=${encodeURIComponent(activeSession.id)}`}
+                value={shareLinks.portalGuestUrl}
                 className="flex-1 bg-transparent px-2 text-xs font-mono text-slate-300 outline-none"
               />
               <button
                 type="button"
                 onClick={() => {
-                  void navigator.clipboard.writeText(
-                    `${window.location.origin}/#/visio?room=${encodeURIComponent(activeSession.id)}`
-                  )
+                  void navigator.clipboard.writeText(shareLinks.portalGuestUrl)
                   setIsCopied(true)
                   setTimeout(() => setIsCopied(false), 2000)
                 }}
@@ -1163,6 +1415,18 @@ export default function VideoConferencePage() {
                 {isCopied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
                 <span>{isCopied ? 'Copié !' : 'Copier'}</span>
               </button>
+            </div>
+
+            <div className="mt-2 flex items-center justify-between gap-2 rounded-xl border border-slate-800 bg-slate-950/70 px-3 py-2 text-[11px] text-slate-300">
+              <span className="truncate font-mono">{shareLinks.cloudDirectUrl}</span>
+              <a
+                href={shareLinks.cloudDirectUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="shrink-0 font-bold text-teal-400 hover:underline"
+              >
+                Salle directe
+              </a>
             </div>
 
             <div className="mt-4 rounded-xl bg-slate-800/80 p-3 text-xs text-slate-300">

@@ -22,6 +22,8 @@ import {
   Volume2,
 } from 'lucide-react'
 import { QRCodeSVG } from 'qrcode.react'
+import { VISIO_HTTP_URL, createVisioJoinLinks } from '../services/visioConfig'
+import { useVisioRoom, type VisioRemoteChatMessage } from '../services/useVisioRoom'
 
 interface GuestParticipant {
   id: string
@@ -51,9 +53,10 @@ export default function GuestVisioPage() {
   const navigate = useNavigate()
 
   // Paramètres d'URL
-  const roomId = searchParams.get('room') || 'ICT313_AMPHI502_2026'
+  const roomId = searchParams.get('room') || 'INF204-AMPHI'
   const lanServer = searchParams.get('server') || ''
   const initialName = searchParams.get('name') || ''
+  const [roomInfo, setRoomInfo] = useState<{ title?: string; hostName?: string } | null>(null)
 
   // Étape du flow : 'lobby' -> 'call'
   const [step, setStep] = useState<'lobby' | 'call'>('lobby')
@@ -98,48 +101,13 @@ export default function GuestVisioPage() {
   const [draftMessage, setDraftMessage] = useState('')
 
   // Participants
-  const [participants, setParticipants] = useState<GuestParticipant[]>([
-    {
-      id: 'p1',
-      name: 'Pr. Jean-Paul Ndiaye',
-      role: 'ENSEIGNANT',
-      avatarBg: 'from-[#1E3A8A] to-blue-700',
-      initials: 'JN',
-      micOn: true,
-      camOn: true,
-      handRaised: false,
-      speaking: true,
-    },
-    {
-      id: 'p2',
-      name: 'Ravel Nghomsi',
-      role: 'DÉLÉGUÉ',
-      avatarBg: 'from-[#0D9488] to-teal-700',
-      initials: 'RN',
-      micOn: true,
-      camOn: true,
-      handRaised: false,
-      speaking: false,
-    },
-    {
-      id: 'p3',
-      name: 'Aïcha Bello',
-      role: 'ÉTUDIANT',
-      avatarBg: 'from-amber-600 to-amber-800',
-      initials: 'AB',
-      micOn: false,
-      camOn: true,
-      handRaised: true,
-      speaking: false,
-    },
-  ])
+  const [participants] = useState<GuestParticipant[]>([])
 
   const localVideoRef = useRef<HTMLVideoElement>(null)
   const lobbyVideoRef = useRef<HTMLVideoElement>(null)
   const audioContextRef = useRef<AudioContext | null>(null)
   const animationFrameRef = useRef<number | null>(null)
   const chatScrollRef = useRef<HTMLDivElement>(null)
-  const wsRef = useRef<WebSocket | null>(null)
 
   // 1. Initialisation des périphériques A/V au montage
   useEffect(() => {
@@ -209,56 +177,76 @@ export default function GuestVisioPage() {
     }
   }, [step, localStream])
 
-  // Connexion WebSocket au serveur local si disponible ou relais
+  // Chargement des infos publiques de la salle depuis https://visio.plastitrace.site
   useEffect(() => {
-    if (step !== 'call') return
-
-    // Si une URL de serveur local a été spécifiée (ex: ?server=192.168.1.100:8088)
-    if (lanServer) {
-      const wsUrl = `ws://${lanServer}/ws`
-      try {
-        const ws = new WebSocket(wsUrl)
-        wsRef.current = ws
-
-        ws.onopen = () => {
-          ws.send(
-            JSON.stringify({
-              type: 'join',
-              name: guestName,
-              role: 'INVITÉ WEB',
-              micOn,
-              camOn,
-            })
-          )
-        }
-
-        ws.onmessage = (evt) => {
-          try {
-            const data = JSON.parse(evt.data)
-            if (data.type === 'chat') {
-              setMessages((prev) => [
-                ...prev,
-                {
-                  id: data.message.id,
-                  senderId: data.message.senderId,
-                  senderName: data.message.senderName,
-                  role: data.message.senderRole,
-                  text: data.message.text,
-                  time: data.message.time,
-                },
-              ])
-            }
-          } catch (_) {}
-        }
-      } catch (_) {}
-    }
-
+    let active = true
+    fetch(`${VISIO_HTTP_URL}/api/rooms/${encodeURIComponent(roomId)}`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { room?: { title?: string; hostName?: string } } | null) => {
+        if (active && data?.room) setRoomInfo(data.room)
+      })
+      .catch(() => {})
     return () => {
-      if (wsRef.current) {
-        wsRef.current.close()
-      }
+      active = false
     }
-  }, [step, lanServer, guestName, micOn, camOn])
+  }, [roomId])
+
+  const activeTabRef = useRef(activeTab)
+  activeTabRef.current = activeTab
+  const myPeerIdRef = useRef<string | null>(null)
+
+  const handleRemoteWelcome = (history: VisioRemoteChatMessage[]) => {
+    if (!history.length) return
+    setMessages(
+      history.map((m) => ({
+        id: m.id,
+        senderId: m.senderId,
+        senderName: m.senderName,
+        role: m.senderRole || 'CAMPUS',
+        text: m.text,
+        time: m.time,
+        isMe: myPeerIdRef.current !== null && m.senderId === myPeerIdRef.current,
+      }))
+    )
+  }
+
+  const handleRemoteChat = (m: VisioRemoteChatMessage) => {
+    setMessages((prev) => {
+      if (prev.some((existing) => existing.id === m.id)) return prev
+      return [
+        ...prev,
+        {
+          id: m.id,
+          senderId: m.senderId,
+          senderName: m.senderName,
+          role: m.senderRole || 'CAMPUS',
+          text: m.text,
+          time: m.time,
+          isMe: myPeerIdRef.current !== null && m.senderId === myPeerIdRef.current,
+        },
+      ]
+    })
+    if (activeTabRef.current !== 'chat') {
+      setUnreadCount((c) => c + 1)
+    }
+  }
+
+  const { connectionState, myPeerId, remotePeers, sendChat, replaceVideoTrack } = useVisioRoom({
+    enabled: step === 'call',
+    roomId,
+    localName: guestName,
+    localRole: 'INVITÉ WEB',
+    platform: 'guest-web',
+    lanServer: lanServer || undefined,
+    localStream,
+    micOn,
+    camOn,
+    handRaised,
+    screenSharing: isScreenSharing,
+    onWelcomeHistory: handleRemoteWelcome,
+    onChatMessage: handleRemoteChat,
+  })
+  myPeerIdRef.current = myPeerId
 
   // Scroll automatique du chat
   useEffect(() => {
@@ -276,14 +264,6 @@ export default function GuestVisioPage() {
         track.enabled = nextState
       })
     }
-    if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
-      wsRef.current.send(
-        JSON.stringify({
-          type: 'state-change',
-          micOn: nextState,
-        })
-      )
-    }
   }
 
   // Bascule de la caméra
@@ -295,14 +275,6 @@ export default function GuestVisioPage() {
         track.enabled = nextState
       })
     }
-    if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
-      wsRef.current.send(
-        JSON.stringify({
-          type: 'state-change',
-          camOn: nextState,
-        })
-      )
-    }
   }
 
   // Partage d'écran
@@ -310,21 +282,29 @@ export default function GuestVisioPage() {
     if (!isScreenSharing) {
       try {
         const screenStream = await navigator.mediaDevices.getDisplayMedia({ video: true })
+        const screenTrack = screenStream.getVideoTracks()[0]
         if (localVideoRef.current) {
           localVideoRef.current.srcObject = screenStream
         }
+        replaceVideoTrack(screenTrack || null)
         setIsScreenSharing(true)
-        screenStream.getVideoTracks()[0].onended = () => {
-          if (localVideoRef.current && localStream) {
-            localVideoRef.current.srcObject = localStream
+        if (screenTrack) {
+          screenTrack.onended = () => {
+            if (localVideoRef.current && localStream) {
+              localVideoRef.current.srcObject = localStream
+            }
+            const camTrack = localStream?.getVideoTracks()[0] || null
+            replaceVideoTrack(camTrack)
+            setIsScreenSharing(false)
           }
-          setIsScreenSharing(false)
         }
       } catch (_) {}
     } else {
       if (localVideoRef.current && localStream) {
         localVideoRef.current.srcObject = localStream
       }
+      const camTrack = localStream?.getVideoTracks()[0] || null
+      replaceVideoTrack(camTrack)
       setIsScreenSharing(false)
     }
   }
@@ -333,48 +313,30 @@ export default function GuestVisioPage() {
   const toggleHand = () => {
     const next = !handRaised
     setHandRaised(next)
-    if (next) {
-      setMessages((prev) => [
-        ...prev,
-        {
-          id: `sys-${Date.now()}`,
-          senderId: 'sys',
-          senderName: 'Système',
-          role: 'INFOS',
-          text: `✋ ${guestName} a levé la main pour demander la parole.`,
-          time: new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }),
-        },
-      ])
-    }
   }
 
   // Envoi de message
   const handleSendMessage = (e: React.FormEvent) => {
     e.preventDefault()
-    if (!draftMessage.trim()) return
+    const trimmed = draftMessage.trim()
+    if (!trimmed) return
 
-    const newMsg: ChatMessage = {
-      id: `m-${Date.now()}`,
-      senderId: 'me',
-      senderName: guestName,
-      role: 'INVITÉ WEB',
-      text: draftMessage.trim(),
-      time: new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }),
-      isMe: true,
-    }
-
-    setMessages((prev) => [...prev, newMsg])
+    const sentViaWs = sendChat(trimmed)
     setDraftMessage('')
 
-    if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
-      wsRef.current.send(
-        JSON.stringify({
-          type: 'chat',
-          text: newMsg.text,
+    if (!sentViaWs) {
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `m-${Date.now()}`,
+          senderId: 'me',
           senderName: guestName,
-          senderRole: 'INVITÉ WEB',
-        })
-      )
+          role: 'INVITÉ WEB',
+          text: trimmed,
+          time: new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }),
+          isMe: true,
+        },
+      ])
     }
   }
 
@@ -445,10 +407,10 @@ export default function GuestVisioPage() {
               </span>
             </div>
             <div className="mt-2 text-sm font-bold text-slate-200">
-              ICT313 · Architecture des Ordinateurs & Systèmes
+              {roomInfo?.title || `Salle UY1 · ${roomId}`}
             </div>
             <div className="mt-1 text-xs text-slate-400">
-              Organisé par Pr. Jean-Paul Ndiaye · Amphi 502 & Hybride Web
+              Organisé par {roomInfo?.hostName || 'Campus UY1'} · {lanServer ? `Relais LAN (${lanServer})` : 'Cloud WSS visio.plastitrace.site'}
             </div>
           </div>
 
@@ -555,6 +517,42 @@ export default function GuestVisioPage() {
   // ──────────────────────────────────────────────────────────────────────────
   // ÉCRAN 2 : VISIOCONFÉRENCE ACTIVE (IN-CALL IMMERSIF)
   // ──────────────────────────────────────────────────────────────────────────
+  const mappedRemotePeers: GuestParticipant[] = remotePeers.map((rp, idx) => {
+    const bgPalette = [
+      'from-[#1E3A8A] to-blue-700',
+      'from-[#0D9488] to-teal-700',
+      'from-amber-600 to-amber-800',
+      'from-indigo-600 to-violet-700',
+    ]
+    const cleanName = rp.name || 'Participant UY1'
+    const initials = cleanName
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((s) => s.charAt(0).toUpperCase())
+      .join('') || 'U'
+    const roleUpper = rp.role.toUpperCase()
+    const mappedRole: GuestParticipant['role'] = roleUpper.includes('TEACHER') || roleUpper.includes('ENSEIGNANT')
+      ? 'ENSEIGNANT'
+      : roleUpper.includes('DELEGATE') || roleUpper.includes('DÉLÉGUÉ')
+        ? 'DÉLÉGUÉ'
+        : roleUpper.includes('STUDENT') || roleUpper.includes('ÉTUDIANT')
+          ? 'ÉTUDIANT'
+          : 'INVITÉ WEB'
+    return {
+      id: rp.id,
+      name: cleanName,
+      role: mappedRole,
+      avatarBg: bgPalette[idx % bgPalette.length],
+      initials,
+      micOn: rp.micOn,
+      camOn: rp.camOn,
+      handRaised: rp.handRaised,
+      speaking: false,
+      stream: rp.stream,
+    }
+  })
+
   const allPeers: GuestParticipant[] = [
     {
       id: 'me',
@@ -568,8 +566,10 @@ export default function GuestVisioPage() {
       speaking: micOn && audioLevel > 15,
       stream: localStream || undefined,
     },
+    ...mappedRemotePeers,
     ...participants,
   ]
+  const shareLinks = createVisioJoinLinks(roomId)
 
   return (
     <div className="flex h-screen w-screen flex-col overflow-hidden bg-[#0B1120] text-slate-100">
@@ -582,15 +582,29 @@ export default function GuestVisioPage() {
           <div>
             <div className="flex items-center gap-2">
               <h1 className="text-sm font-bold text-white max-w-[280px] truncate sm:max-w-md">
-                ICT313 · Architecture des Ordinateurs
+                {roomInfo?.title || `Visio UY1 · ${roomId}`}
               </h1>
-              <span className="hidden sm:inline-flex items-center gap-1 rounded-full bg-red-500/20 px-2 py-0.5 text-[10px] font-extrabold text-red-400 uppercase tracking-wider">
-                <span className="h-1.5 w-1.5 animate-ping rounded-full bg-red-400" />
-                Live
+              <span
+                className={`hidden sm:inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider ${
+                  connectionState === 'connected'
+                    ? 'bg-emerald-500/20 text-emerald-300'
+                    : 'bg-amber-500/20 text-amber-300'
+                }`}
+              >
+                <span
+                  className={`h-1.5 w-1.5 rounded-full ${
+                    connectionState === 'connected' ? 'bg-emerald-400 animate-pulse' : 'bg-amber-400'
+                  }`}
+                />
+                {connectionState === 'connected'
+                  ? lanServer
+                    ? 'LAN Live'
+                    : 'Cloud WSS Live'
+                  : 'Connexion...'}
               </span>
             </div>
             <p className="text-[11px] text-slate-400">
-              Amphi 502 · Pr. Jean-Paul Ndiaye · Salle : <span className="font-mono text-slate-300">{roomId}</span>
+              {roomInfo?.hostName || 'UniFlow Visio Cloud'} · Salle : <span className="font-mono text-slate-300">{roomId}</span>
             </p>
           </div>
         </div>
@@ -652,9 +666,19 @@ export default function GuestVisioPage() {
                         muted
                         className="h-full w-full object-cover scale-x-[-1]"
                       />
+                    ) : peer.stream && peer.stream.getVideoTracks().length > 0 ? (
+                      <video
+                        ref={(el) => {
+                          if (el && peer.stream && el.srcObject !== peer.stream) {
+                            el.srcObject = peer.stream
+                          }
+                        }}
+                        autoPlay
+                        playsInline
+                        className="h-full w-full object-cover"
+                      />
                     ) : (
                       <div className="relative h-full w-full bg-gradient-to-br from-slate-800 to-slate-950 flex items-center justify-center">
-                        {/* Simulation de flux orateur / caméras distantes avec silhouette animée */}
                         <div className="flex flex-col items-center gap-2">
                           <div
                             className={`flex h-20 w-20 items-center justify-center rounded-full bg-gradient-to-tr ${peer.avatarBg} text-2xl font-bold text-white shadow-xl`}
@@ -669,6 +693,17 @@ export default function GuestVisioPage() {
                     )
                   ) : (
                     <div className="flex h-full w-full flex-col items-center justify-center gap-3 bg-gradient-to-br from-slate-900 to-slate-950">
+                      {!isLocalUser && peer.stream && (
+                        <audio
+                          ref={(el) => {
+                            if (el && peer.stream && el.srcObject !== peer.stream) {
+                              el.srcObject = peer.stream
+                            }
+                          }}
+                          autoPlay
+                          className="hidden"
+                        />
+                      )}
                       <div
                         className={`flex h-20 w-20 items-center justify-center rounded-full bg-gradient-to-tr ${peer.avatarBg} text-2xl font-black text-white shadow-2xl`}
                       >
@@ -954,7 +989,7 @@ export default function GuestVisioPage() {
             {/* QR Code */}
             <div className="mt-5 flex flex-col items-center justify-center rounded-2xl bg-white p-4">
               <QRCodeSVG
-                value={window.location.href}
+                value={shareLinks.portalGuestUrl}
                 size={180}
                 level="M"
                 includeMargin
@@ -966,11 +1001,11 @@ export default function GuestVisioPage() {
             </div>
 
             {/* Champ URL et Bouton Copier */}
-            <div className="mt-4 flex items-center gap-2 rounded-xl border border-white/10 bg-slate-950 p-2">
+            <div className="mt-4 flex items-center gap-2 rounded-xl border border-slate-700 bg-slate-950 p-2">
               <input
                 type="text"
                 readOnly
-                value={window.location.href}
+                value={shareLinks.portalGuestUrl}
                 className="flex-1 bg-transparent px-2 text-xs font-mono text-slate-300 outline-none"
               />
               <button
@@ -981,6 +1016,18 @@ export default function GuestVisioPage() {
                 {isCopied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
                 {isCopied ? 'Copié !' : 'Copier'}
               </button>
+            </div>
+
+            <div className="mt-2 flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-slate-950/70 px-3 py-2 text-[11px] text-slate-300">
+              <span className="truncate font-mono">{shareLinks.cloudDirectUrl}</span>
+              <a
+                href={shareLinks.cloudDirectUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="shrink-0 font-bold text-teal-400 hover:underline"
+              >
+                Lien direct Visio
+              </a>
             </div>
 
             <p className="mt-3 text-center text-xs text-slate-400">
